@@ -1,0 +1,108 @@
+# SPDX-License-Identifier: MIT
+# Source: https://github.com/CodeVigilant/codevigilant_semgrep_rules/blob/53b4bccbe1475524dbdb6637591b868604e1b5d5/php/wordpress/ssrf/ssrf_new.yaml
+rules:
+  - id: codevigilant.php.wordpress.ssrf.getpost.wp_remote.taint
+    patterns:
+      - pattern-either:
+        - pattern: |
+            $V = $_GET[$KEY];
+            ...
+            wp_remote_get(<... $V ...>);
+        - pattern: |
+            $V = $_POST[$KEY];
+            ...
+            wp_remote_get(<... $V ...>);
+        - pattern: |
+            $V = $_REQUEST[$KEY];
+            ...
+            wp_remote_get(<... $V ...>);
+        - pattern: wp_remote_get($_GET[$KEY]);
+        - pattern: wp_remote_get($_POST[$KEY]);
+        - pattern: wp_remote_get($_REQUEST[$KEY]);
+        - pattern: |
+            $V = $_GET[$KEY];
+            ...
+            wp_remote_post(<... $V ...>);
+        - pattern: |
+            $V = $_POST[$KEY];
+            ...
+            wp_remote_post(<... $V ...>);
+        - pattern: |
+            $V = $_REQUEST[$KEY];
+            ...
+            wp_remote_post(<... $V ...>);
+        - pattern: wp_remote_post($_GET[$KEY]);
+        - pattern: wp_remote_post($_POST[$KEY]);
+        - pattern: wp_remote_post($_REQUEST[$KEY]);
+        - pattern: |
+            $V = $_GET[$KEY];
+            ...
+            wp_remote_request(<... $V ...>);
+        - pattern: |
+            $V = $_POST[$KEY];
+            ...
+            wp_remote_request(<... $V ...>);
+        - pattern: |
+            $V = $_REQUEST[$KEY];
+            ...
+            wp_remote_request(<... $V ...>);
+        - pattern: wp_remote_request($_GET[$KEY]);
+        - pattern: wp_remote_request($_POST[$KEY]);
+        - pattern: wp_remote_request($_REQUEST[$KEY]);
+      - pattern-not-inside: |
+          $V = $_GET[$KEY];
+          ...
+          wp_remote_get(<... esc_url($V) ...>);
+      - pattern-not-inside: |
+          $V = $_POST[$KEY];
+          ...
+          wp_remote_get(<... esc_url($V) ...>);
+      - pattern-not-inside: |
+          $V = $_REQUEST[$KEY];
+          ...
+          wp_remote_get(<... esc_url($V) ...>);
+      - pattern-not-inside: |
+          $V = $_GET[$KEY];
+          ...
+          wp_remote_post(<... esc_url($V) ...>);
+      - pattern-not-inside: |
+          $V = $_POST[$KEY];
+          ...
+          wp_remote_post(<... esc_url($V) ...>);
+      - pattern-not-inside: |
+          $V = $_REQUEST[$KEY];
+          ...
+          wp_remote_post(<... esc_url($V) ...>);
+      - pattern-not-inside: |
+          $V = $_GET[$KEY];
+          ...
+          wp_remote_request(<... esc_url($V) ...>);
+      - pattern-not-inside: |
+          $V = $_POST[$KEY];
+          ...
+          wp_remote_request(<... esc_url($V) ...>);
+      - pattern-not-inside: |
+          $V = $_REQUEST[$KEY];
+          ...
+          wp_remote_request(<... esc_url($V) ...>);
+      - pattern-not-inside: wp_remote_get(<... esc_url(...) ...>);
+      - pattern-not-inside: wp_remote_post(<... esc_url(...) ...>);
+      - pattern-not-inside: wp_remote_request(<... esc_url(...) ...>);
+      - pattern-not-inside: wp_remote_get(<... esc_url_raw(...) ...>);
+      - pattern-not-inside: wp_remote_post(<... esc_url_raw(...) ...>);
+      - pattern-not-inside: wp_remote_request(<... esc_url_raw(...) ...>);
+    message: |
+      Detected SSRF vulnerability in WordPress.
+      User input from $_GET, $_POST, or $_REQUEST is used in wp_remote_* functions without sanitization.
+      Use esc_url() or wp_http_validate_url() to validate URLs before making remote requests.
+    metadata:
+      category: security
+      cwe: "CWE-918: Server-Side Request Forgery (SSRF)"
+      owasp: "A10:2021 - Server-Side Request Forgery (SSRF)"
+      technology: wordpress
+      confidence: MEDIUM
+      references:
+        - https://developer.wordpress.org/apis/security/data-validation/
+    languages: [php]
+    mode: search
+    severity: HIGH

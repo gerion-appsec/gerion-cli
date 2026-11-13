@@ -1,0 +1,35 @@
+# SPDX-License-Identifier: MIT
+# Source: https://gitlab.com/gitlab-org/security-products/sast-rules/blob/c30d438ba620cd19c939ad9cbe91ae1aa0ce659d/scala/perm/rule-DangerousPermissions.yml
+# yamllint disable
+# License: MIT (c) GitLab Inc.
+# License: MIT (c) GitLab Inc.
+# yamllint enable
+---
+rules:
+- id: "scala_perm_rule-DangerousPermissions"
+  pattern-either:
+  - pattern: |
+      $RUNVAR = new RuntimePermission("createClassLoader");
+      ...
+      ($PC: PermissionCollection).add($RUNVAR);
+  - pattern: |
+      $REFVAR = new ReflectPermission("suppressAccessChecks");
+      ...
+      ($PC: PermissionCollection).add($REFVAR);
+  - pattern: "($PC: PermissionCollection).add(new ReflectPermission (\"suppressAccessChecks\"))"
+  - pattern: "($PC: PermissionCollection).add(new RuntimePermission(\"createClassLoader\"))"
+  languages:
+  - "scala"
+  message: |
+    Do not grant dangerous combinations of permissions.
+  metadata:
+    shortDescription: "Incorrect permission assignment for critical resource"
+    category: "security"
+    cwe: "CWE-732"
+    owasp:
+    - "A5:2017-Broken Access Control"
+    - "A01:2021-Broken Access Control"
+    - "A01:2025-Broken Access Control"
+    confidence: "HIGH"
+    security-severity: "Info"
+  severity: "WARNING"

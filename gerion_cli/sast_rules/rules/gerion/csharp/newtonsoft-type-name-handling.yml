@@ -1,0 +1,25 @@
+# SPDX-License-Identifier: MIT
+rules:
+  - id: gerion.csharp.newtonsoft.type-name-handling
+    languages: [csharp]
+    severity: ERROR
+    message: >-
+      Json.NET is configured to read type names from the JSON it deserializes. An attacker
+      who controls that JSON can choose which .NET type is instantiated, which leads to
+      remote code execution through known gadget types. Use TypeNameHandling.None, or a
+      custom ISerializationBinder that allows only the types you expect.
+    patterns:
+      - pattern-either:
+          - pattern: TypeNameHandling = TypeNameHandling.$V
+          - pattern: $S.TypeNameHandling = TypeNameHandling.$V
+      - metavariable-regex:
+          metavariable: $V
+          regex: ^(All|Auto|Objects|Arrays)$
+    metadata:
+      category: security
+      cwe: ["CWE-502: Deserialization of Untrusted Data"]
+      owasp: ["A08:2021 - Software and Data Integrity Failures"]
+      confidence: MEDIUM
+      technology: [dotnet, json.net]
+      references:
+        - https://www.newtonsoft.com/json/help/html/T_Newtonsoft_Json_TypeNameHandling.htm

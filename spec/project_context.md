@@ -2,7 +2,7 @@
 
 ## Identity and boundaries
 
-**Project:** Gerion CLI 1.1.2 (see `pyproject.toml`).
+**Project:** Gerion CLI 1.2.0 (see `pyproject.toml`).
 **Runtime:** Python 3.12+; container Python 3.13.
 **Purpose:** Orchestrate SAST, SCA, Secrets and IaC scanners, normalize findings,
 collect repository/CI metadata, render output and submit scans to the API Gateway.
@@ -46,7 +46,7 @@ variables must be exported by the shell or CI, not automatically loaded from `.e
 | Scanner | Version | Invocation / interpretation |
 |---------|---------|-----------------------------|
 | Gitleaks | 8.30.1 | `gitleaks dir PATH --exit-code 0 -f json -r REPORT` |
-| Opengrep | 1.33.1 | `opengrep scan --config auto --json --output REPORT --disable-version-check PATH` |
+| Opengrep | 1.33.1 | `opengrep scan --config <bundled gerion_cli/sast_rules/rules \| auto with --sast-rules registry \| path> --json --output REPORT --disable-version-check PATH` |
 | OSV-Scanner | 2.7.0 | `osv-scanner scan --no-resolve --format json --output-file REPORT -r PATH` |
 | KICS | 2.2.0 | `kics scan --path PATH --output-path DIR --output-name NAME --report-formats json --ignore-on-exit results --no-color --ci` |
 

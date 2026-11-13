@@ -1,5 +1,20 @@
 # Changelog
 
+## 1.2.0 — 2026-11-13
+
+### SAST rules
+
+- Opengrep now runs with rules bundled in the CLI (gerion-rules 0.1.0, 513 rules) instead of
+  downloading the Semgrep Registry with `--config auto`. The registry's rules are licensed for
+  internal use only; the bundled ones are MIT or Apache-2.0 and need no network access.
+  Findings change: on the project benchmark the bundled set covers 93% of the registry's code
+  findings, adds rules the registry run did not report, and is as quiet on clean projects.
+- `--sast-rules` / `GERION_SAST_RULES` on `sast-scan` and `scan-all`: `gerion` (default),
+  `registry` (the previous behaviour; prints the licence notice and needs internet) or a path
+  to a rules file or directory. An unknown value fails the scan instead of falling back.
+- SAST findings with `HIGH`, `MEDIUM` or `LOW` severity keep it. Only `ERROR`, `WARNING`,
+  `INFO` and `CRITICAL` were mapped; the rest became `MEDIUM`.
+
 ## 1.1.2 — 2026-11-13
 
 ### Fixes

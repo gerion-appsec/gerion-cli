@@ -1,0 +1,34 @@
+# SPDX-License-Identifier: MIT
+# Source: https://github.com/elttam/semgrep-rules/blob/244268562cc92d33f54b8a60a187df5520f91b26/rules/yaml/github-actions/security/set-output.yaml
+rules:
+  - id: set-output
+    message: >-
+      ::set-output workflow command is deprecated,
+      use GITHUB_STATE environment file instead.
+    metadata:
+      category: security
+      subcategory: audit
+      references:
+        - https://github.blog/changelog/2022-10-11-github-actions-deprecating-save-state-and-set-output-commands/
+      technology:
+        - github-actions
+      likelihood: MEDIUM
+      impact: LOW
+      confidence: LOW
+    languages: [yaml]
+    severity: INFO
+    patterns:
+      - pattern-inside: |
+          steps:
+            ...
+      - pattern-inside: |
+          run:
+            ...
+      - pattern: |
+          run: $RUN
+      - metavariable-pattern:
+          # Since we are just looking for the workflow-command, should work for bash and powershell
+          language: generic
+          metavariable: $RUN
+          pattern: |
+            ::set-output

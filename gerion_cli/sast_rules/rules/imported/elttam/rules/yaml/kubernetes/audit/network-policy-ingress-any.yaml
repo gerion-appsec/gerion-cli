@@ -1,0 +1,26 @@
+# SPDX-License-Identifier: MIT
+# Source: https://github.com/elttam/semgrep-rules/blob/244268562cc92d33f54b8a60a187df5520f91b26/rules/yaml/kubernetes/audit/network-policy-ingress-any.yaml
+rules:
+  - id: network-policy-ingress-any
+    patterns:
+      - pattern-inside: |
+          spec:
+            ...
+      - pattern: |
+          ingress:
+            ...
+            - {}
+    message: >-
+      NetworkPolicy with Ingress Permit ANY
+    metadata:
+      category: security
+      subcategory: audit
+      likelihood: MEDIUM
+      impact: LOW
+      confidence: HIGH
+      technology:
+        - kubernetes
+      references:
+        - https://kubernetes.io/docs/concepts/services-networking/network-policies/
+    languages: [generic]
+    severity: WARNING

@@ -28,6 +28,12 @@ FAIL_ON_OPTION = typer.Option(
     help="Exit with code 3 if any finding has at least this severity (default: never fail on findings)",
 )
 
+SAST_RULES_OPTION = typer.Option(
+    "gerion", "--sast-rules", envvar="GERION_SAST_RULES",
+    help="Opengrep rules: 'gerion' (bundled, redistributable licences), 'registry' (Semgrep Registry: "
+         "licensed for internal use only, needs internet) or a path to a rules file or directory",
+)
+
 _SEVERITY_RANK = {"CRITICAL": 4, "HIGH": 3, "MEDIUM": 2, "LOW": 1}
 
 
