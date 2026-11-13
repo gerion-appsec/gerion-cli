@@ -108,9 +108,32 @@ Each scan command accepts the same core set of options:
 | `--format` | — | Output format for stdout: `json`, `markdown`, `sarif`, `table` |
 | `--timeout` | — | Scanner execution timeout in seconds (default: 180) |
 | `--fail-on` | `GERION_FAIL_ON` | Exit with code 3 if any finding has at least this severity: `critical`, `high`, `medium`, `low` (default: unset, findings never fail the command) |
+| `--sast-rules` | `GERION_SAST_RULES` | SAST and `scan-all` only. Opengrep rules: `gerion` (default, bundled), `registry` (Semgrep Registry, see below) or a path to a rules file or directory |
 | `--log-level` | — | Logging verbosity: `debug`, `info`, `warning`, `error`, `critical` |
 
 The IaC scan additionally accepts `--queries-path` to specify a custom KICS queries directory.
+
+### SAST rules
+
+By default Opengrep runs with the rules bundled in the CLI (`gerion_cli/sast_rules/`, a
+gerion-rules release): Gerion's own rules plus rules
+imported from GitLab, OpenCTEM, elttam, 0xdea and CodeVigilant, all under MIT or Apache-2.0
+(attribution in `gerion_cli/sast_rules/NOTICE`). They need no network access. The log names
+the version in use (`SAST rules: gerion-rules 0.1.0 (513 rules, bundled)`).
+
+`--sast-rules registry` uses the Semgrep Registry instead (`opengrep --config auto`), as the CLI
+did up to 1.1.x. Those rules are licensed under the Semgrep Rules License v1.0, which allows use
+only for your own internal business purposes and not as part of a service offered to others;
+the CLI prints that notice on every run. They are downloaded at scan time, so the scan fails
+without internet access.
+
+`--sast-rules <path>` runs your own rules file or directory.
+
+To update the bundled rules, run `scripts/update-sast-rules.sh gerion-rules-<version>.tar.gz`
+with the release tarball and its `.sha256` next to it.
+
+Rules may use the legacy severities (`ERROR`, `WARNING`, `INFO`) or `CRITICAL`, `HIGH`,
+`MEDIUM`, `LOW`; both map to the same four Gerion severities.
 
 The SCA scan uses OSV-Scanner with the `--no-resolve` flag. This disables dynamic/estimated dependency resolution for open manifests (like `requirements.txt`) to prevent false positives caused by resolving to the minimum compatible versions of transitive dependencies. For projects utilizing lockfiles (such as `poetry.lock`, `package-lock.json`, etc.), transitive dependencies are still fully analyzed since they are already explicitly declared in the lockfile.
 

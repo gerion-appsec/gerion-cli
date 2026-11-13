@@ -471,11 +471,15 @@ def parse_sast_tool_output(output, metadata):
         severity_raw = extra.get('severity', 'UNKNOWN').upper()
 
         # Normalize Severity
+        # Legacy Semgrep levels, plus the CVSS-style ones Opengrep also accepts
         severity_map = {
             'ERROR': 'HIGH',
             'CRITICAL': 'CRITICAL',
+            'HIGH': 'HIGH',
             'WARNING': 'MEDIUM',
-            'INFO': 'LOW'
+            'MEDIUM': 'MEDIUM',
+            'INFO': 'LOW',
+            'LOW': 'LOW',
         }
         severity = severity_map.get(severity_raw, 'MEDIUM') # Default to Medium if unknown
         fix = extra.get('fix', None)

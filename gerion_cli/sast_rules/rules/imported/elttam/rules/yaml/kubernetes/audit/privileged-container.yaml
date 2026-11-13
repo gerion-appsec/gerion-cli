@@ -1,0 +1,28 @@
+# SPDX-License-Identifier: MIT
+# Source: https://github.com/elttam/semgrep-rules/blob/244268562cc92d33f54b8a60a187df5520f91b26/rules/yaml/kubernetes/audit/privileged-container.yaml
+rules:
+  - id: privileged-container
+    patterns:
+      - pattern-inside: |
+          containers:
+            ...
+      - pattern: |
+          image: $IMAGE
+          ...
+          securityContext:
+            ...
+            privileged: true
+    message: >-
+      Privileged Container $IMAGE
+    metadata:
+      category: security
+      subcategory: audit
+      likelihood: MEDIUM
+      impact: LOW
+      confidence: HIGH
+      technology:
+        - kubernetes
+      references:
+        - https://kubernetes.io/docs/tasks/configure-pod-container/security-context/
+    languages: [yaml]
+    severity: WARNING

@@ -18,3 +18,13 @@ This product includes software developed by third parties:
 - Gitleaks (https://github.com/gitleaks/gitleaks)
   Copyright Zachary Rice
   Licensed under the MIT License
+
+This product bundles SAST rules from gerion-rules (gerion_cli/sast_rules/):
+
+- Rules written by Gerion, licensed under the MIT License.
+- Rules imported unchanged from GitLab sast-rules, OpenCTEM sast-rules, elttam semgrep-rules,
+  0xdea semgrep-rules and CodeVigilant semgrep rules, each under the MIT License or the
+  Apache License, Version 2.0, as named in every rule file. Copyright holders and upstream
+  commits are listed in gerion_cli/sast_rules/NOTICE; licence texts are in
+  gerion_cli/sast_rules/LICENSES/.
+

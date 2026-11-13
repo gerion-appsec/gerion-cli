@@ -1,0 +1,40 @@
+# SPDX-License-Identifier: MIT
+# Source: https://github.com/elttam/semgrep-rules/blob/244268562cc92d33f54b8a60a187df5520f91b26/rules/generic/jsp-likely-xss.yaml
+rules:
+  - id: jsp-likely-xss
+    mode: join
+    severity: ERROR
+    message: >-
+      Detected a XSS vulnerability $VAR is rendered
+      unsafely in template
+    metadata:
+      category: security
+      subcategory: vuln
+      likelihood: LOW
+      impact: LOW
+      confidence: HIGH
+      semgrep-bugs:
+        - HTML Language Strict Processing Doesn't Allow Writing JSP etc https://github.com/returntocorp/semgrep/issues/5735
+        - Cannot reference metavariables in rule message in join mode https://github.com/returntocorp/semgrep/issues/5807
+      technology:
+        - html
+        - javascript
+        - JSP
+    join:
+      rules:
+        - id: jsp-scriptlet-param
+          languages: [generic]
+          patterns:
+            - pattern-inside: |
+                <% ... %>
+            - pattern: |
+                $VAR = request.getParameter(...)
+        - id: template-vars
+          languages: [generic]
+          patterns:
+            - pattern-inside: |
+                <%= ... %>
+            - pattern: |
+                $VAR
+      on:
+        - jsp-scriptlet-param.$VAR == template-vars.$VAR
