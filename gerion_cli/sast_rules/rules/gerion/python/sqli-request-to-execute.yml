@@ -1,0 +1,47 @@
+# SPDX-License-Identifier: MIT
+rules:
+  - id: gerion.python.sqli.request-to-execute
+    languages: [python]
+    severity: ERROR
+    message: >-
+      A value from the HTTP request reaches a raw SQL call unchanged. Whoever sends the
+      request can rewrite the query (SQL injection). Pass the value as a query parameter
+      (cursor.execute("... WHERE id = %s", [value])) or use the ORM.
+    mode: taint
+    pattern-sources:
+      - pattern-either:
+          # Django
+          - pattern: request.GET
+          - pattern: request.POST
+          - pattern: request.body
+          - pattern: request.COOKIES
+          # Flask
+          - pattern: flask.request.args
+          - pattern: flask.request.form
+          - pattern: flask.request.values
+          - pattern: flask.request.get_json(...)
+          - pattern: flask.request.json
+          - pattern: flask.request.cookies
+    pattern-sanitizers:
+      - pattern-either:
+          - pattern: int(...)
+          - pattern: float(...)
+          - pattern: uuid.UUID(...)
+    pattern-sinks:
+      - patterns:
+          - pattern-either:
+              - pattern: $CUR.execute($Q, ...)
+              - pattern: $CUR.executemany($Q, ...)
+              - pattern: $CUR.executescript($Q, ...)
+              - pattern: $MODEL.objects.raw($Q, ...)
+              - pattern: $X.extra(where=$Q, ...)
+          - focus-metavariable: $Q
+    metadata:
+      category: security
+      cwe: ["CWE-89: Improper Neutralization of Special Elements used in an SQL Command ('SQL Injection')"]
+      owasp: ["A03:2021 - Injection"]
+      confidence: HIGH
+      technology: [python, django, flask]
+      references:
+        - https://docs.djangoproject.com/en/stable/topics/db/sql/#passing-parameters-into-raw
+        - https://peps.python.org/pep-0249/#paramstyle

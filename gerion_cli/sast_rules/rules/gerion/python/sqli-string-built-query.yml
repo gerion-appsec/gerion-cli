@@ -1,0 +1,43 @@
+# SPDX-License-Identifier: MIT
+rules:
+  - id: gerion.python.sqli.string-built-query
+    languages: [python]
+    severity: ERROR
+    message: >-
+      SQL query built from strings and passed to a DB-API cursor. If any part comes from
+      user input, the query is open to SQL injection. Pass the values as parameters
+      instead: cursor.execute("SELECT ... WHERE id = %s", (user_id,)).
+    patterns:
+      - pattern-either:
+          - pattern: $CUR.$EXEC(f"...{$X}...", ...)
+          - pattern: $CUR.$EXEC("..." % $ARGS, ...)
+          - pattern: $CUR.$EXEC("..." + $X, ...)
+          - pattern: $CUR.$EXEC($X + "...", ...)
+          - pattern: $CUR.$EXEC("...".format(...), ...)
+          # The query is built first and executed later: report the execute call
+          - patterns:
+              - pattern-either:
+                  - pattern-inside: |
+                      $Q = f"...{$X}..."
+                      ...
+                  - pattern-inside: |
+                      $Q = "..." % $ARGS
+                      ...
+                  - pattern-inside: |
+                      $Q = "..." + $X
+                      ...
+                  - pattern-inside: |
+                      $Q = "...".format(...)
+                      ...
+              - pattern: $CUR.$EXEC($Q, ...)
+      - metavariable-regex:
+          metavariable: $EXEC
+          regex: ^(execute|executemany|executescript)$
+    metadata:
+      category: security
+      cwe: ["CWE-89: Improper Neutralization of Special Elements used in an SQL Command ('SQL Injection')"]
+      owasp: ["A03:2021 - Injection"]
+      confidence: MEDIUM
+      technology: [python, db-api]
+      references:
+        - https://peps.python.org/pep-0249/#paramstyle
