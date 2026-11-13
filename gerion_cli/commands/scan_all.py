@@ -6,6 +6,7 @@ import typer
 
 from gerion_cli.commands.base import (
     FAIL_ON_OPTION,
+    SAST_RULES_OPTION,
     build_results,
     dispatch_results,
     execute_tool,
@@ -54,6 +55,7 @@ def scan_all(
     timeout: int = typer.Option(180, "--timeout", "-t", help="Tool execution timeout in seconds (per scan)"),
     sequential: bool = typer.Option(False, "--sequential", help="Run the scanners one after another instead of in parallel (lower peak CPU and memory)"),
     fail_on: FailOn = FAIL_ON_OPTION,
+    sast_rules: str = SAST_RULES_OPTION,
     log_level: LogLevel = typer.Option(LogLevel.INFO, "--log-level", "-l", help="Set the logging level")
 ):
     """
@@ -94,7 +96,7 @@ def scan_all(
     failed: list[str] = []
     upload_failed: list[str] = []
 
-    outcomes = _execute_scans(code_path, timeout, sequential)
+    outcomes = _execute_scans(code_path, timeout, sequential, runner_kwargs={"SAST": {"rules": sast_rules}})
 
     # Parse, enrich and emit in the fixed order, whatever order the scanners finished in.
     for config, outcome in zip(SCAN_CONFIGS, outcomes, strict=True):
@@ -145,25 +147,36 @@ def scan_all(
     finish_scan(all_findings, fail_on, scan_failed=bool(failed), upload_failed=bool(upload_failed))
 
 
-def _run_scanner(config: dict[str, Any], code_path: str, timeout: int) -> tuple[Any, float] | Exception:
+def _run_scanner(
+    config: dict[str, Any], code_path: str, timeout: int, kwargs: dict[str, Any] | None = None
+) -> tuple[Any, float] | Exception:
     """Run one scanner; its (raw output, duration), or the exception if it failed."""
     info(f"Starting {config['scan_type']} scan...")
     try:
-        return execute_tool(config["tool_name"], config["tool_runner"], code_path, timeout)
+        return execute_tool(config["tool_name"], config["tool_runner"], code_path, timeout, **(kwargs or {}))
     except Exception as e:
         return e
 
 
-def _execute_scans(code_path: str, timeout: int, sequential: bool) -> list[tuple[Any, float] | Exception]:
-    """Run every scanner, concurrently unless `sequential`; outcomes in SCAN_CONFIGS order."""
+def _execute_scans(
+    code_path: str, timeout: int, sequential: bool, runner_kwargs: dict[str, dict[str, Any]] | None = None
+) -> list[tuple[Any, float] | Exception]:
+    """Run every scanner, concurrently unless `sequential`; outcomes in SCAN_CONFIGS order.
+
+    `runner_kwargs` maps a scan type to extra arguments for its runner (e.g. the SAST rules).
+    """
+    extra = runner_kwargs or {}
     if sequential:
-        return [_run_scanner(config, code_path, timeout) for config in SCAN_CONFIGS]
+        return [_run_scanner(config, code_path, timeout, extra.get(config["scan_type"])) for config in SCAN_CONFIGS]
 
     # The scanners are independent subprocesses: threads only wait on them.
     executor = ThreadPoolExecutor(max_workers=len(SCAN_CONFIGS), thread_name_prefix="gerion-scan")
     futures: list[Future] = []
     try:
-        futures = [executor.submit(_run_scanner, config, code_path, timeout) for config in SCAN_CONFIGS]
+        futures = [
+            executor.submit(_run_scanner, config, code_path, timeout, extra.get(config["scan_type"]))
+            for config in SCAN_CONFIGS
+        ]
         wait(futures)
         return [future.result() for future in futures]
     except BaseException:

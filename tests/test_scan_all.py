@@ -16,11 +16,11 @@ from gerion_cli.tools import ToolError
 scan_all_module = importlib.import_module("gerion_cli.commands.scan_all")
 
 
-def _failing_runner(code_path, timeout):
+def _failing_runner(code_path, timeout, **options):
     raise ToolError("scanner exploded")
 
 
-def _ok_runner(code_path, timeout):
+def _ok_runner(code_path, timeout, **options):
     return [{"id": "x"}]
 
 
@@ -51,7 +51,9 @@ def test_scan_all_runs_every_scan_and_exits_1(tmp_path, monkeypatch):
 
 
 def _sleepy_runner(delay, record):
-    def runner(code_path, timeout):
+    # Runners may receive scanner-specific options (the SAST runner gets `rules`)
+    def runner(code_path, timeout, **options):
+        record.setdefault("options", []).append(options)
         record["active"] += 1
         record["max_active"] = max(record["max_active"], record["active"])
         time.sleep(delay)
