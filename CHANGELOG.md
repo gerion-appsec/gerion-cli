@@ -1,6 +1,8 @@
 # Changelog
 
-## Unreleased
+## 2.0.0 — 2026-12-22
+
+Includes 1.2.0, which was not published: coming from 1.1, read that section too.
 
 **Before upgrading:** the Gerion platform must accept `previous_finding_id`. An older one ignores
 it: every SAST and IaC finding is closed and created again, and its dismissal is lost.
@@ -41,7 +43,7 @@ it: every SAST and IaC finding is closed and created again, and its dismissal is
 - Opengrep 2.2.0, KICS 2.2.3 and OSV-Scanner 2.7.1. Run `make install` again if you do not use the
   container: Opengrep 1.x still works, but it is slower.
 
-## 1.2.0 — 2026-11-13
+## 1.2.0 — 2026-11-13 (not published)
 
 ### SAST rules
 
