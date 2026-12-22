@@ -121,3 +121,50 @@ def test_ids_of_custom_rules_do_not_include_where_the_rules_are(tmp_path, monkey
         assert result["check_id"] == "python.acme.no-eval"
     [result] = run_sast_tool(str(project), rules=str(rules / "r.yml"))
     assert result["check_id"] == "acme.no-eval"
+
+
+def _scan_reporting(monkeypatch, scanned, **options):
+    """Warnings of a scan whose Opengrep report lists these files."""
+    warnings = []
+    monkeypatch.setattr(sast, "warning", warnings.append)
+    monkeypatch.setattr(sast, "run_tool", lambda *args, **kwargs: {"results": [], "paths": {"scanned": scanned}})
+    run_sast_tool(".", **options)
+    return warnings
+
+
+def test_languages_without_rules_are_named(monkeypatch):
+    [message] = _scan_reporting(monkeypatch, ["a.py", "src/Main.kt", "build.gradle.kts", "lib/b.RB", "README.md"])
+    assert "Kotlin (2 files), Ruby (1 file)" in message
+    assert "Python" not in message
+
+
+def test_the_list_of_languages_without_rules_matches_the_bundle():
+    rules = json.loads((BUNDLED_RULES_DIR / "rules.json").read_text())["rules"]
+    covered = {language for rule in rules for language in rule["languages"]}
+    assert not covered & {name.lower() for name in sast.LANGUAGES_WITHOUT_RULES.values()}
+
+
+def test_no_warning_when_every_language_has_rules(monkeypatch):
+    assert _scan_reporting(monkeypatch, ["a.py", "b.ts", "c.java", "Dockerfile"]) == []
+
+
+def test_no_language_warning_with_other_rules(monkeypatch, tmp_path):
+    assert _scan_reporting(monkeypatch, ["a.rb"], rules=str(tmp_path)) == []
+
+
+@needs_opengrep
+def test_opengrep_reports_the_files_of_languages_without_rules(tmp_path, monkeypatch):
+    warnings = []
+    monkeypatch.setattr(sast, "warning", warnings.append)
+    (tmp_path / "Main.kt").write_text("fun main() {}\n")
+    run_sast_tool(str(tmp_path))
+    assert len(warnings) == 1 and "Kotlin (1 file)" in warnings[0]
+
+
+@needs_opengrep
+def test_bundled_rules_cover_javascript(tmp_path):
+    (tmp_path / "app.ts").write_text(
+        "app.get('/ping', (req, res) => {\n  exec('ping ' + req.query.host)\n})\n"
+    )
+    results = run_sast_tool(str(tmp_path))
+    assert "gerion.javascript.injection.request-to-shell" in [r["check_id"] for r in results]
