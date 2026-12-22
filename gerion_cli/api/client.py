@@ -1,6 +1,8 @@
 """
 HTTP client functionality for Gerion API.
 """
+from typing import Any
+
 import httpx
 
 from gerion_cli.api.auth import authenticate_with_api
@@ -26,22 +28,22 @@ def _get_token(api_url: str, client_id: str, api_key: SecretString) -> str | Non
     return token
 
 
-def _post_findings(findings_url: str, token: str, api_data: dict) -> httpx.Response:
+def _post(url: str, token: str, api_data: dict) -> httpx.Response:
     headers = {
         "Authorization": f"Bearer {token}",
         "Content-Type": "application/json"
     }
     return httpx.post(
-        findings_url, headers=headers, json=api_data, follow_redirects=True, verify=ssl_verify(), timeout=HTTP_TIMEOUT
+        url, headers=headers, json=api_data, follow_redirects=True, verify=ssl_verify(), timeout=HTTP_TIMEOUT
     )
 
 
-def send_to_api(results, api_url: str, client_id: str, api_key: SecretString):
+def _send(path: str, api_data: dict[str, Any], api_url: str, client_id: str, api_key: SecretString) -> bool:
     """
-    Send results to the API Gateway with JWT authentication.
-    
+    Send data to the API Gateway with JWT authentication.
+
     Uses M2M API key authentication to get a JWT token (reused for the rest of the
-    run), then sends findings to the API Gateway findings endpoint.
+    run), then sends the data to the given endpoint.
     """
     # Check if we have all required credentials
     if not all([api_url, client_id, api_key]):
@@ -60,21 +62,12 @@ def send_to_api(results, api_url: str, client_id: str, api_key: SecretString):
         error("Failed to authenticate with API Gateway. Cannot send results.")
         return False
 
-    # Prepare the data according to the API Gateway schema
-    # API Gateway accepts flexible format with findings_data or direct metadata/findings
-    api_data = {
-        "findings_data": {
-            "scan_metadata": results['metadata'],
-            "findings": results['findings']
-        }
-    }
-
-    # Send findings to API Gateway (URL and TLS settings were validated by authentication)
-    findings_url = f'{check_api_url(api_url)}/api/v1/findings'
+    # URL and TLS settings were validated by authentication
+    url = f'{check_api_url(api_url)}{path}'
 
     try:
-        debug("Sending findings to API Gateway...")
-        response = _post_findings(findings_url, token, api_data)
+        debug("Sending data to API Gateway...")
+        response = _post(url, token, api_data)
 
         if response.status_code == 401:
             # The cached token may have expired or been revoked: authenticate again, once.
@@ -84,7 +77,7 @@ def send_to_api(results, api_url: str, client_id: str, api_key: SecretString):
             if not token:
                 error("Failed to authenticate with API Gateway. Cannot send results.")
                 return False
-            response = _post_findings(findings_url, token, api_data)
+            response = _post(url, token, api_data)
 
         if response.status_code >= 200 and response.status_code < 300:
             success("Data sent to API Gateway successfully.")
@@ -99,3 +92,37 @@ def send_to_api(results, api_url: str, client_id: str, api_key: SecretString):
     except Exception as e:
         error(f"Unexpected Error: {e}")
         return False
+
+
+def send_to_api(results, api_url: str, client_id: str, api_key: SecretString) -> bool:
+    """Send the results of a scan to the findings endpoint."""
+    return _send("/api/v1/findings", {
+        "findings_data": {
+            "scan_metadata": results['metadata'],
+            "findings": results['findings']
+        }
+    }, api_url, client_id, api_key)
+
+
+def _without_source_text(document: dict[str, Any]) -> dict[str, Any]:
+    """The document without `additionalContext`, the only field that quotes the scanned code."""
+    components = []
+    for component in document.get("components", []):
+        if "evidence" in component:
+            evidence = component["evidence"]
+            occurrences = [
+                {key: value for key, value in occurrence.items() if key != "additionalContext"}
+                for occurrence in evidence.get("occurrences", [])
+            ]
+            component = {**component, "evidence": {**evidence, "occurrences": occurrences}}
+        components.append(component)
+    return {**document, "components": components}
+
+
+def send_cbom_to_api(cbom, metadata: dict[str, Any], api_url: str, client_id: str, api_key: SecretString) -> bool:
+    """Send a cryptographic inventory, without the source text that it quotes."""
+    return _send("/api/v1/cbom", {
+        "scan_metadata": metadata,
+        "document": _without_source_text(cbom.document),
+        "report": cbom.report,
+    }, api_url, client_id, api_key)

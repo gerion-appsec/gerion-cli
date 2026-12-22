@@ -13,6 +13,7 @@ from gerion_cli.commands.base import (
     finish_scan,
     write_output_file,
 )
+from gerion_cli.commands.cbom_scan import cbom_options, deliver_cbom, report_coverage
 from gerion_cli.core import (
     CLIENT_ID,
     FailOn,
@@ -24,13 +25,17 @@ from gerion_cli.core import (
     info,
     panel,
     set_log_level,
+    warning,
 )
-from gerion_cli.output import findings_table, print_formatted
+from gerion_cli.output import cbom_table, findings_table, print_formatted
 from gerion_cli.tools import (
+    Cbom,
+    cbom_tool_installed,
     parse_iac_tool_output,
     parse_sast_tool_output,
     parse_sca_tool_output,
     parse_secrets_tool_output,
+    run_cbom_tool,
     run_iac_tool,
     run_sast_tool,
     run_sca_tool,
@@ -44,6 +49,8 @@ SCAN_CONFIGS = [
     {"scan_type": "IaC", "tool_name": "KICS", "tool_runner": run_iac_tool, "tool_parser": parse_iac_tool_output},
     {"scan_type": "SAST", "tool_name": "Opengrep", "tool_runner": run_sast_tool, "tool_parser": parse_sast_tool_output},
 ]
+# Apart from the others: it produces an inventory, not findings
+CBOM_CONFIG = {"scan_type": "CBOM", "tool_name": "gerion-cbom", "tool_runner": run_cbom_tool}
 
 def scan_all(
     code_path: str = typer.Argument(".", help="Path to the code directory to scan", show_default=True),
@@ -59,10 +66,10 @@ def scan_all(
     log_level: LogLevel = typer.Option(LogLevel.INFO, "--log-level", "-l", help="Set the logging level")
 ):
     """
-    Run all security scans (Secrets, SCA, IaC, SAST).
+    Run all security scans (Secrets, SCA, IaC, SAST) and the cryptographic inventory (CBOM).
 
-    This command runs Gitleaks, OSV-Scanner, KICS, and Opengrep in parallel (one after
-    another with --sequential). Results are always reported in that fixed order.
+    This command runs Gitleaks, OSV-Scanner, KICS, Opengrep and gerion-cbom in parallel (one after
+    another with --sequential). The CBOM is skipped if gerion-cbom is not installed. Results are always reported in that fixed order.
     When --output-file is provided, all findings are aggregated into a single file.
     When sending to API, each scan submits independently.
     Every scan runs (and uploads) even if another one fails; the command then exits with code 1.
@@ -96,10 +103,31 @@ def scan_all(
     failed: list[str] = []
     upload_failed: list[str] = []
 
-    outcomes = _execute_scans(code_path, timeout, sequential, runner_kwargs={"SAST": {"rules": sast_rules}})
+    configs = list(SCAN_CONFIGS)
+    if cbom_tool_installed():
+        configs.append(CBOM_CONFIG)
+    else:
+        warning("CBOM scan skipped: gerion-cbom is not installed.")
+    outcomes = _execute_scans(
+        configs, code_path, timeout, sequential,
+        runner_kwargs={"SAST": {"rules": sast_rules}, "CBOM": cbom_options(base_metadata)},
+    )
 
     # Parse, enrich and emit in the fixed order, whatever order the scanners finished in.
-    for config, outcome in zip(SCAN_CONFIGS, outcomes, strict=True):
+    cbom: Cbom | None = None
+    for config, outcome in zip(configs, outcomes, strict=True):
+        if config is CBOM_CONFIG:
+            if isinstance(outcome, Exception):
+                error(f"CBOM scan failed: {outcome}")
+                failed.append("CBOM")
+                continue
+            cbom, duration = outcome
+            report_coverage(cbom)
+            if not aggregate_output and deliver_cbom(
+                cbom, {**base_metadata, 'scan_duration': duration}, api_url, effective_client_id, api_key_string
+            ):
+                upload_failed.append("CBOM")
+            continue
         results = _build_one_scan(config, outcome, code_path, base_metadata)
         if results is None:
             failed.append(config["scan_type"])
@@ -115,33 +143,38 @@ def scan_all(
 
     # Aggregated output routing (mirrors base.py priority for individual scans).
     # Partial results are still emitted; the exit code reports the failed scans.
-    if aggregate_output and completed:
+    if aggregate_output and (completed or cbom):
         aggregated = {
             'metadata': {**base_metadata, 'scan_type': 'All', 'scan_duration': total_duration},
             'findings': all_findings
         }
+        if cbom:
+            aggregated['cbom'] = cbom._asdict()
 
         if output_file:
             write_output_file(aggregated, output_file, format)
             info(f"Aggregated results saved to {output_file}")
         elif format == OutputFormat.TABLE:
             findings_table(all_findings, "All")
+            if cbom:
+                cbom_table(cbom.report["verdicts"], cbom.document)
         else:
             print_formatted(aggregated, format)
 
-    succeeded = [results['metadata']['scan_type'] for results in completed]
+    succeeded = [results['metadata']['scan_type'] for results in completed] + (["CBOM"] if cbom else [])
     panel(
         "Full Scan Summary",
         f"Completed scans: {', '.join(succeeded) or 'none'}\n"
         f"Failed scans: {', '.join(failed) or 'none'}\n"
         f"Failed uploads: {', '.join(upload_failed) or 'none'}\n"
         f"Total findings: {len(all_findings)}\n"
+        f"Cryptographic assets: {len(cbom.report['verdicts']) if cbom else 'N/A'}\n"
         f"Total duration: {total_duration}s",
         "red" if failed or upload_failed else "green"
     )
 
     if failed:
-        error(f"{len(failed)} of {len(SCAN_CONFIGS)} scans failed: {', '.join(failed)}. Their findings are missing.")
+        error(f"{len(failed)} of {len(configs)} scans failed: {', '.join(failed)}. Their results are missing.")
     if upload_failed:
         error(f"Uploading the results of {', '.join(upload_failed)} to the API failed; they were not stored.")
     finish_scan(all_findings, fail_on, scan_failed=bool(failed), upload_failed=bool(upload_failed))
@@ -159,23 +192,24 @@ def _run_scanner(
 
 
 def _execute_scans(
+    configs: list[dict[str, Any]],
     code_path: str, timeout: int, sequential: bool, runner_kwargs: dict[str, dict[str, Any]] | None = None
 ) -> list[tuple[Any, float] | Exception]:
-    """Run every scanner, concurrently unless `sequential`; outcomes in SCAN_CONFIGS order.
+    """Run every scanner, concurrently unless `sequential`; outcomes in the order of `configs`.
 
     `runner_kwargs` maps a scan type to extra arguments for its runner (e.g. the SAST rules).
     """
     extra = runner_kwargs or {}
     if sequential:
-        return [_run_scanner(config, code_path, timeout, extra.get(config["scan_type"])) for config in SCAN_CONFIGS]
+        return [_run_scanner(config, code_path, timeout, extra.get(config["scan_type"])) for config in configs]
 
     # The scanners are independent subprocesses: threads only wait on them.
-    executor = ThreadPoolExecutor(max_workers=len(SCAN_CONFIGS), thread_name_prefix="gerion-scan")
+    executor = ThreadPoolExecutor(max_workers=len(configs), thread_name_prefix="gerion-scan")
     futures: list[Future] = []
     try:
         futures = [
             executor.submit(_run_scanner, config, code_path, timeout, extra.get(config["scan_type"]))
-            for config in SCAN_CONFIGS
+            for config in configs
         ]
         wait(futures)
         return [future.result() for future in futures]

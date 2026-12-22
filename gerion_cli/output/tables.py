@@ -190,3 +190,47 @@ def findings_table(findings: list[dict], scan_type: str = "Security"):
             table.add_row(*row)
 
     console.print(table)
+
+
+_VERDICT_STYLES = {
+    "weak": "red", "quantum-vulnerable": "yellow", "unknown": "magenta", "quantum-safe": "green", "na": "white",
+}
+
+
+def cbom_table(verdicts: list[dict], document: dict):
+    """Display the assets that a policy judged, the most urgent first."""
+    if not verdicts:
+        success("No cryptographic assets found")
+        return
+
+    urgency = list(_VERDICT_STYLES)
+    places = {
+        component.get("bom-ref"): component.get("evidence", {}).get("occurrences", [])
+        for component in document.get("components", [])
+    }
+    table = Table(title="Cryptographic Inventory", show_header=True, header_style="bold magenta")
+    table.add_column("Verdict", style="bold")
+    table.add_column("Migrate by")
+    table.add_column("Asset", style="bold")
+    table.add_column("Type")
+    table.add_column("File:Line", style="cyan")
+
+    def sort_key(verdict):
+        result = verdict["result"]
+        return (urgency.index(result) if result in urgency else len(urgency), str(verdict.get("name")))
+
+    for verdict in sorted(verdicts, key=sort_key):
+        style = _VERDICT_STYLES.get(verdict["result"], "white")
+        occurrences = places.get(verdict.get("bom-ref"), [])
+        place = "N/A"
+        if occurrences:
+            first = occurrences[0]
+            place = f"{first.get('location')}:{first['line']}" if first.get("line") else str(first.get("location"))
+            if len(occurrences) > 1:
+                place += f" +{len(occurrences) - 1}"
+        deadline = "now" if verdict["result"] == "weak" else verdict.get("deadline") or "-"
+        table.add_row(
+            f"[{style}]{_cell(verdict['result'])}[/{style}]", _cell(deadline), _cell(verdict.get("name")),
+            _cell(verdict.get("assetType")), _cell(place),
+        )
+    console.print(table)
