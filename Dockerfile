@@ -7,7 +7,7 @@
 #                 asserting the tag resolves to the pinned commit.
 #   cli-reqs      Exports the locked, hashed runtime requirements from uv.lock.
 #   cli-wheel     Builds the pure-Python gerion-cli wheel.
-#   final         python:3.13-slim + the scanners + the CLI installed as a normal
+#   final         python:3.13-slim + the scanners + gerion-cbom in its own environment + the CLI installed as a normal
 #                 Python package (no PyInstaller, so no per-run self-extraction).
 #
 # The final stage stays on Python 3.13: the premium image builds FROM it and installs
@@ -135,6 +135,16 @@ COPY --from=kics-builder /build/assets/queries /usr/local/bin/assets/queries
 RUN --mount=from=ghcr.io/astral-sh/uv:0.13.7@sha256:96f40d3904aad8d0bd010539001d36c8e2188b981e1334471a90c4a1d93bb490,source=/uv,target=/usr/local/bin/uv \
     --mount=from=cli-reqs,source=/requirements.txt,target=/tmp/requirements.txt \
     uv pip install --system --no-cache --compile-bytecode --require-hashes -r /tmp/requirements.txt && \
+    rm -f /tmp/uv-*.lock
+
+# gerion-cbom is AGPL-3.0: a separate program in its own environment, not a library of the CLI.
+# Its licence comes in the package; the source is at https://github.com/gerion-appsec/gerion-cbom
+COPY gerion-cbom.txt /opt/gerion-cbom/requirements.txt
+RUN --mount=from=ghcr.io/astral-sh/uv:0.13.7@sha256:96f40d3904aad8d0bd010539001d36c8e2188b981e1334471a90c4a1d93bb490,source=/uv,target=/usr/local/bin/uv \
+    uv venv -q /opt/gerion-cbom/venv && \
+    uv pip install --python /opt/gerion-cbom/venv --no-cache --compile-bytecode --only-binary :all: \
+        --require-hashes -r /opt/gerion-cbom/requirements.txt && \
+    ln -s /opt/gerion-cbom/venv/bin/gerion-cbom /usr/local/bin/gerion-cbom && \
     rm -f /tmp/uv-*.lock
 
 RUN --mount=from=ghcr.io/astral-sh/uv:0.13.7@sha256:96f40d3904aad8d0bd010539001d36c8e2188b981e1334471a90c4a1d93bb490,source=/uv,target=/usr/local/bin/uv \
