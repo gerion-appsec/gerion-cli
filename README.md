@@ -149,6 +149,7 @@ uv run gerion cbom-scan [CODE_PATH] [OPTIONS]
 
 - Without API credentials it prints a table. `--output-file` saves the [CycloneDX](https://cyclonedx.org/) document instead.
 - The upload does not include the fragments of source code that the document can quote (`additionalContext`). The file saved with `--output-file` does.
+- The upload does include file paths, the names of keys and functions, and the subject and issuer of certificates, which can name people. To leave the inventory out of `scan-all`, use `--no-cbom` or set `GERION_CBOM=false`.
 - With no Java, Kotlin or Python code, or if some files could not be read, it prints a warning: an empty inventory does not mean that there is no cryptography.
 - The platform must accept CBOMs. An older one answers 404, and the command exits with code 4.
 
@@ -191,7 +192,7 @@ Runs the four scan types and the cryptographic inventory, and aggregates the res
 uv run gerion scan-all [CODE_PATH] [OPTIONS]
 ```
 
-The scanners run in parallel; their results are always parsed and reported in the same order (Secrets, SCA, IaC, SAST, CBOM). If `gerion-cbom` is not installed, the CBOM is skipped with a warning and the exit code does not change. In the aggregated output, the CBOM is only part of JSON, under `cbom` (`document` and `report`). Each scan keeps its own `scan_duration`, while the summary and the aggregated metadata's `scan_duration` report the wall-clock time of the whole command. On small CI runners, `--sequential` runs the scanners one after another for a lower peak CPU and memory use. `--timeout` applies to each scanner.
+The scanners run in parallel; their results are always parsed and reported in the same order (Secrets, SCA, IaC, SAST, CBOM). If `gerion-cbom` is not installed, the CBOM is skipped with a warning and the exit code does not change; `--no-cbom` leaves it out. In the aggregated output, the CBOM is only part of JSON, under `cbom` (`inventory`, in Gerion's model, and `document`). Each scan keeps its own `scan_duration`, while the summary and the aggregated metadata's `scan_duration` report the wall-clock time of the whole command. On small CI runners, `--sequential` runs the scanners one after another for a lower peak CPU and memory use. `--timeout` applies to each scanner.
 
 When `--output-file` or `--format` is set, individual scan outputs are suppressed and the combined results are handled at the end. The output format is inferred from the file extension exactly as for single scans.
 

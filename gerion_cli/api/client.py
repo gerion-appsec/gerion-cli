@@ -123,6 +123,6 @@ def send_cbom_to_api(cbom, metadata: dict[str, Any], api_url: str, client_id: st
     """Send a cryptographic inventory, without the source text that it quotes."""
     return _send("/api/v1/cbom", {
         "scan_metadata": metadata,
+        "inventory": cbom.inventory,
         "document": _without_source_text(cbom.document),
-        "report": cbom.report,
     }, api_url, client_id, api_key)

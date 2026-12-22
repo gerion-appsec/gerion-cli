@@ -75,7 +75,7 @@ The CLI timeout bounds scanner execution; it is not a scanner rule timeout.
 | `commands/report.py` | Fetch findings and render text, JSON, Markdown or PDF |
 | `tools/_runner.py` | Shared subprocess lifecycle and `ToolError` |
 | `tools/{secrets,sca,iac,sast}.py` | Scanner command construction/report shape checks |
-| `tools/cbom.py` | gerion-cbom: document and policy report |
+| `tools/cbom.py` | gerion-cbom: document, policy report and their translation to Gerion's model |
 | `tools/parser.py` | Normalization, redaction, finding templates/IDs |
 | `core/{config,types,logging,metadata}.py` | Configuration, enums, secrets, Rich logs, Git/CI context |
 | `api/{auth,client,http}.py` | M2M login, token reuse, delivery, URL/TLS settings |
@@ -165,7 +165,7 @@ uses `GITHUB_ACTIONS`; GitHub overrides use `GITHUB_SERVER_URL`).
 M2M login: `POST /api/v1/auth/m2m/authenticate`. Submission:
 `POST /api/v1/findings` with `findings_data.scan_metadata` and
 `findings_data.findings`. The CBOM goes to `POST /api/v1/cbom` with `scan_metadata`,
-`document` (without `additionalContext`) and `report`. Tokens are cached per API URL/client ID for a run;
+`inventory` (Gerion's model, from `parse_cbom_tool_output`) and `document` (without `additionalContext`). Tokens are cached per API URL/client ID for a run;
 a rejected token (401) is refreshed and retried once. HTTP timeout is 60 seconds,
 connect timeout 10 seconds. HTTPS uses verified certificates; `GERION_CA_BUNDLE`
 accepts a CA file or hashed certificate directory. Plain HTTP to a non-loopback

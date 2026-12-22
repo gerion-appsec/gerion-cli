@@ -8,6 +8,8 @@
   says which of it is weak or quantum-vulnerable. It is an inventory: it creates no findings.
 - `scan-all` includes it. If gerion-cbom is not installed, it is skipped with a warning; run
   `make install` again to add it. The JSON output has a new key, `cbom`.
+  `--no-cbom`, or `GERION_CBOM=false`, leaves it out.
+- The upload has no source code, but it does have file paths, names of keys and subjects of certificates.
 - **If you upload results,** update the platform first: one that does not accept CBOMs makes
   `scan-all` exit with code 4.
 

@@ -63,13 +63,14 @@ def scan_all(
     sequential: bool = typer.Option(False, "--sequential", help="Run the scanners one after another instead of in parallel (lower peak CPU and memory)"),
     fail_on: FailOn = FAIL_ON_OPTION,
     sast_rules: str = SAST_RULES_OPTION,
+    with_cbom: bool = typer.Option(True, "--cbom/--no-cbom", envvar="GERION_CBOM", help="Include the cryptographic inventory (CBOM)"),
     log_level: LogLevel = typer.Option(LogLevel.INFO, "--log-level", "-l", help="Set the logging level")
 ):
     """
     Run all security scans (Secrets, SCA, IaC, SAST) and the cryptographic inventory (CBOM).
 
     This command runs Gitleaks, OSV-Scanner, KICS, Opengrep and gerion-cbom in parallel (one after
-    another with --sequential). The CBOM is skipped if gerion-cbom is not installed. Results are always reported in that fixed order.
+    another with --sequential). The CBOM is skipped with --no-cbom or if gerion-cbom is not installed. Results are always reported in that fixed order.
     When --output-file is provided, all findings are aggregated into a single file.
     When sending to API, each scan submits independently.
     Every scan runs (and uploads) even if another one fails; the command then exits with code 1.
@@ -104,7 +105,9 @@ def scan_all(
     upload_failed: list[str] = []
 
     configs = list(SCAN_CONFIGS)
-    if cbom_tool_installed():
+    if not with_cbom:
+        info("CBOM scan disabled.")
+    elif cbom_tool_installed():
         configs.append(CBOM_CONFIG)
     else:
         warning("CBOM scan skipped: gerion-cbom is not installed.")
@@ -157,7 +160,7 @@ def scan_all(
         elif format == OutputFormat.TABLE:
             findings_table(all_findings, "All")
             if cbom:
-                cbom_table(cbom.report["verdicts"], cbom.document)
+                cbom_table(cbom.inventory["assets"])
         else:
             print_formatted(aggregated, format)
 
@@ -168,7 +171,7 @@ def scan_all(
         f"Failed scans: {', '.join(failed) or 'none'}\n"
         f"Failed uploads: {', '.join(upload_failed) or 'none'}\n"
         f"Total findings: {len(all_findings)}\n"
-        f"Cryptographic assets: {len(cbom.report['verdicts']) if cbom else 'N/A'}\n"
+        f"Cryptographic assets: {len(cbom.inventory['assets']) if cbom else 'N/A'}\n"
         f"Total duration: {total_duration}s",
         "red" if failed or upload_failed else "green"
     )

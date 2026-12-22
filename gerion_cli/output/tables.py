@@ -197,17 +197,13 @@ _VERDICT_STYLES = {
 }
 
 
-def cbom_table(verdicts: list[dict], document: dict):
-    """Display the assets that a policy judged, the most urgent first."""
-    if not verdicts:
+def cbom_table(assets: list[dict]):
+    """Display a cryptographic inventory, the most urgent first."""
+    if not assets:
         success("No cryptographic assets found")
         return
 
     urgency = list(_VERDICT_STYLES)
-    places = {
-        component.get("bom-ref"): component.get("evidence", {}).get("occurrences", [])
-        for component in document.get("components", [])
-    }
     table = Table(title="Cryptographic Inventory", show_header=True, header_style="bold magenta")
     table.add_column("Verdict", style="bold")
     table.add_column("Migrate by")
@@ -215,22 +211,22 @@ def cbom_table(verdicts: list[dict], document: dict):
     table.add_column("Type")
     table.add_column("File:Line", style="cyan")
 
-    def sort_key(verdict):
-        result = verdict["result"]
-        return (urgency.index(result) if result in urgency else len(urgency), str(verdict.get("name")))
+    def sort_key(asset):
+        verdict = asset["verdict"]
+        return (urgency.index(verdict) if verdict in urgency else len(urgency), asset["name"])
 
-    for verdict in sorted(verdicts, key=sort_key):
-        style = _VERDICT_STYLES.get(verdict["result"], "white")
-        occurrences = places.get(verdict.get("bom-ref"), [])
+    for asset in sorted(assets, key=sort_key):
+        verdict, occurrences = asset["verdict"], asset["occurrences"]
+        style = _VERDICT_STYLES.get(verdict, "white")
         place = "N/A"
         if occurrences:
             first = occurrences[0]
-            place = f"{first.get('location')}:{first['line']}" if first.get("line") else str(first.get("location"))
+            place = f"{first['location']}:{first['line']}" if first["line"] else first["location"]
             if len(occurrences) > 1:
                 place += f" +{len(occurrences) - 1}"
-        deadline = "now" if verdict["result"] == "weak" else verdict.get("deadline") or "-"
+        deadline = "now" if verdict == "weak" else asset["deadline"] or "-"
         table.add_row(
-            f"[{style}]{_cell(verdict['result'])}[/{style}]", _cell(deadline), _cell(verdict.get("name")),
-            _cell(verdict.get("assetType")), _cell(place),
+            f"[{style}]{_cell(verdict)}[/{style}]", _cell(deadline), _cell(asset["name"]),
+            _cell(asset["asset_type"]), _cell(place),
         )
     console.print(table)

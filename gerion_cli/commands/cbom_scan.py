@@ -1,4 +1,5 @@
 import json
+from collections import Counter
 from typing import Any
 
 import typer
@@ -26,9 +27,8 @@ def cbom_options(metadata: dict[str, Any]) -> dict[str, Any]:
 
 def report_coverage(cbom: Cbom) -> None:
     """Say what was not scanned: an empty inventory does not mean that there is no cryptography."""
-    values = {p["name"]: p.get("value") for p in cbom.document.get("metadata", {}).get("properties", [])}
     scanned, failed, unreadable = (
-        int(values.get(f"gerion:cbom:{name}") or 0) for name in ("files-scanned", "files-failed", "walk-errors")
+        cbom.inventory[name] for name in ("files_scanned", "files_failed", "walk_errors")
     )
     if failed or unreadable:
         warning(f"Partial cryptographic inventory: {failed} files failed and {unreadable} paths could not be read.")
@@ -47,11 +47,11 @@ def deliver_cbom(
         if send_cbom_to_api(cbom, metadata, api_url, client_id, api_key):
             return False
         warning("The cryptographic inventory will be displayed in console only.")
-        cbom_table(cbom.report["verdicts"], cbom.document)
+        cbom_table(cbom.inventory["assets"])
         return True
     if not api_key:
         warning("No API key provided. Results will not be sent to the API.")
-    cbom_table(cbom.report["verdicts"], cbom.document)
+    cbom_table(cbom.inventory["assets"])
     return False
 
 
@@ -81,14 +81,14 @@ def cbom_scan(
         error(f"CBOM scan failed: {e}")
         raise typer.Exit(1) from None
 
-    results = cbom.report.get("summary", {}).get("results", {})
+    verdicts = Counter(asset["verdict"] for asset in cbom.inventory["assets"])
     panel(
         "CBOM Scan Summary",
         f"Repository: {metadata['repository_name']}\n"
         f"Branch: {metadata['branch_name']}\n"
-        f"Cryptographic assets: {len(cbom.report['verdicts'])}\n"
-        f"Weak: {results.get('weak', 0)}\n"
-        f"Quantum-vulnerable: {results.get('quantum-vulnerable', 0)}\n"
+        f"Cryptographic assets: {verdicts.total()}\n"
+        f"Weak: {verdicts['weak']}\n"
+        f"Quantum-vulnerable: {verdicts['quantum-vulnerable']}\n"
         f"Duration: {metadata['scan_duration']}s",
     )
     report_coverage(cbom)
