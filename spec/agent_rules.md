@@ -14,11 +14,9 @@
 
 ## Development Workflow
 
-1. **Code**: Edit freely. Do NOT run build/test/git commands unless asked.
-2. **Build/Test**: User runs `uv run pytest`, `uv run ruff check .`, etc. Paste errors for analysis.
-3. **Git**: User manages Git. Generate commit messages only when requested.
-4. **Docs**: Update `spec/` only when explicitly requested.
-5. **Efficiency**: Minimize tool calls. Don't read files unnecessarily.
+1. **Verify**: Run `uv run pytest` and `uv run ruff check .` yourself, and report what you did not run. A bug fix starts with a test that reproduces it.
+2. **Git**: Work on a `feature/<name>` branch from `develop`, with several semantic commits and no attribution trailers, once the change is reviewed and its checks pass. Merge, push, tag and release only with the user's explicit approval. A push of this repository also publishes the SAST rules.
+3. **Docs**: Update `README.md`, `CHANGELOG.md` and `spec/` in the same change that makes them outdated.
 
 ## Coding Rules
 
