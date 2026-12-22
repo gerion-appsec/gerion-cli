@@ -33,7 +33,6 @@ def _config(argv):
 def test_bundled_rules_are_the_default(opengrep_argv):
     run_sast_tool(".")
     assert _config(opengrep_argv["argv"]) == str(BUNDLED_RULES_DIR / "rules.json")
-    assert "--experimental" in opengrep_argv["argv"]
 
 
 def test_registry_is_opt_in_and_warns_about_its_licence(opengrep_argv, monkeypatch):
@@ -50,7 +49,6 @@ def test_custom_rules_path(opengrep_argv, tmp_path):
     rules.write_text("rules: []\n")
     run_sast_tool(".", rules=str(rules))
     assert _config(opengrep_argv["argv"]) == str(rules)
-    assert "--experimental" not in opengrep_argv["argv"]
 
 
 def test_unknown_rules_value_fails_closed(opengrep_argv):

@@ -46,9 +46,9 @@ variables must be exported by the shell or CI, not automatically loaded from `.e
 | Scanner | Version | Invocation / interpretation |
 |---------|---------|-----------------------------|
 | Gitleaks | 8.30.1 | `gitleaks dir PATH --exit-code 0 -f json -r REPORT` |
-| Opengrep | 1.33.1 | `opengrep scan --config <bundled gerion_cli/sast_rules/rules.json \| auto with --sast-rules registry \| path> --json --output REPORT --disable-version-check PATH`, plus `--experimental` (native engine) for the bundled rules only |
-| OSV-Scanner | 2.7.0 | `osv-scanner scan --no-resolve --format json --output-file REPORT -r PATH` |
-| KICS | 2.2.0 | `kics scan --path PATH --output-path DIR --output-name NAME --report-formats json --ignore-on-exit results --no-color --ci` |
+| Opengrep | 2.2.0 | `opengrep scan --config <bundled gerion_cli/sast_rules/rules.json \| auto with --sast-rules registry \| path> --json --output REPORT PATH` |
+| OSV-Scanner | 2.7.1 | `osv-scanner scan --no-resolve --format json --output-file REPORT -r PATH` |
+| KICS | 2.2.3 | `kics scan --path PATH --output-path DIR --output-name NAME --report-formats json --ignore-on-exit results --no-color --ci` |
 
 OSV exits 0/1 for a completed scan; 128 means no package sources and produces an
 empty successful scan. Other scanner errors, missing binaries, timeouts and

@@ -1,8 +1,8 @@
 GITLEAKS_VERSION    := 8.30.1
-OPENGREP_VERSION    := 1.33.1
-OSV_SCANNER_VERSION := 2.7.0
-KICS_VERSION        := 2.2.0
-KICS_COMMIT         := 453066aa9c66014ad7aee7dd0149ba1944c78050
+OPENGREP_VERSION    := 2.2.0
+OSV_SCANNER_VERSION := 2.7.1
+KICS_VERSION        := 2.2.3
+KICS_COMMIT         := 79706294ea1647dbaea9c0cd0aeaed6a89525c2c
 
 OS   := $(shell uname -s | tr '[:upper:]' '[:lower:]')
 ARCH := $(shell uname -m)
@@ -14,31 +14,31 @@ BIN_DIR := $(HOME)/.local/bin
 ifeq ($(OS)-$(ARCH),linux-x86_64)
   GITLEAKS_ASSET     := gitleaks_$(GITLEAKS_VERSION)_linux_x64.tar.gz
   GITLEAKS_SHA256    := 551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb
-  OPENGREP_ASSET     := opengrep_manylinux_x86
-  OPENGREP_SHA256    := 46e8133cc490f9f50518061590ce2f6be5a08afaeda034471c0ceda4b3899808
+  OPENGREP_ASSET     := opengrep_linux_x86
+  OPENGREP_SHA256    := c5c4eaa125fb86348107e90faedee4fb8dfcd69b02eede3d035a7dd798e73a74
   OSV_SCANNER_ASSET  := osv-scanner_linux_amd64
-  OSV_SCANNER_SHA256 := 160c6253e2922e9e0a6a9771c5c4c40a4b3c6090b34a3cdd5e80c96cc2e4218b
+  OSV_SCANNER_SHA256 := fb7dab19a8bd9bbe5c3189f09d4b7ee1820c9553a23bac202648a56efd2f6ee8
 else ifeq ($(OS)-$(ARCH),linux-aarch64)
   GITLEAKS_ASSET     := gitleaks_$(GITLEAKS_VERSION)_linux_arm64.tar.gz
   GITLEAKS_SHA256    := e4a487ee7ccd7d3a7f7ec08657610aa3606637dab924210b3aee62570fb4b080
-  OPENGREP_ASSET     := opengrep_manylinux_aarch64
-  OPENGREP_SHA256    := d1433f63a90b8bc0b6ad4b498a13b372b856ce9a754a43484ba4920fe2d76dcf
+  OPENGREP_ASSET     := opengrep_linux_aarch64
+  OPENGREP_SHA256    := 135a399a546e555f386dec49fd66ccd4a569245d0e304b0109974c98d97470ca
   OSV_SCANNER_ASSET  := osv-scanner_linux_arm64
-  OSV_SCANNER_SHA256 := 4061ef4c021ed3c47f203b818f337e351336cc5cd67c0274fc36bd1dfc728dd7
+  OSV_SCANNER_SHA256 := 983d22fbad9724514e3fcc6acc83b5fa64c5ffa6b0d9f510028f22c1b223ff81
 else ifeq ($(OS)-$(ARCH),darwin-x86_64)
   GITLEAKS_ASSET     := gitleaks_$(GITLEAKS_VERSION)_darwin_x64.tar.gz
   GITLEAKS_SHA256    := dfe101a4db2255fc85120ac7f3d25e4342c3c20cf749f2c20a18081af1952709
   OPENGREP_ASSET     := opengrep_osx_x86
-  OPENGREP_SHA256    := c3bd18e0d898d44e28419d95dad57c8928bb46ab32889a0ee1f72a87ad9627af
+  OPENGREP_SHA256    := 764387bef0eab6ce0ce211c4e7c515530a772c1bd08c28e6863963bbe77035fc
   OSV_SCANNER_ASSET  := osv-scanner_darwin_amd64
-  OSV_SCANNER_SHA256 := e82c5df7ab0a42dff29a1cd0660711447b56b4c0483ff66ad8634df10fd81a45
+  OSV_SCANNER_SHA256 := b8420d5485ba792626315f1bf9a5a2046e971d38eea75bf9090c38852dbc3b1b
 else ifeq ($(OS)-$(ARCH),darwin-arm64)
   GITLEAKS_ASSET     := gitleaks_$(GITLEAKS_VERSION)_darwin_arm64.tar.gz
   GITLEAKS_SHA256    := b40ab0ae55c505963e365f271a8d3846efbc170aa17f2607f13df610a9aeb6a5
   OPENGREP_ASSET     := opengrep_osx_arm64
-  OPENGREP_SHA256    := a17c1881bb40e3214266a7a291cf4f2ae3bc56c1715628b5712d2ec816bc3e2d
+  OPENGREP_SHA256    := d7883ca87e3f6370cf3c86719ac478c688bbc91a6a959b52ed513b4e55f26618
   OSV_SCANNER_ASSET  := osv-scanner_darwin_arm64
-  OSV_SCANNER_SHA256 := d4926ef8da134332543be276dff157e4c170f99ad91fc48e89448a8816bdf70b
+  OSV_SCANNER_SHA256 := b22c02877a811c8f78956e8643efa554932b7378f590d13f8e97d4e9448a29f3
 else
   UNSUPPORTED := echo "  ✗ Unsupported platform: $(OS)/$(ARCH)"; exit 1;
 endif

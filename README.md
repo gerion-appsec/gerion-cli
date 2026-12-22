@@ -12,9 +12,9 @@ A unified command-line interface for running security scans on codebases. Gerion
 
 | Type | Tool | Version | Detects |
 |------|------|---------|---------|
-| SAST | [Opengrep](https://github.com/opengrep/opengrep) | 1.33.1 | Code vulnerabilities and anti-patterns |
-| SCA | [OSV-Scanner](https://github.com/google/osv-scanner) | 2.7.0 | Vulnerable dependencies (CVEs) |
-| IaC | [KICS](https://github.com/Checkmarx/kics) | 2.2.0 | Infrastructure as Code misconfigurations |
+| SAST | [Opengrep](https://github.com/opengrep/opengrep) | 2.2.0 | Code vulnerabilities and anti-patterns |
+| SCA | [OSV-Scanner](https://github.com/google/osv-scanner) | 2.7.1 | Vulnerable dependencies (CVEs) |
+| IaC | [KICS](https://github.com/Checkmarx/kics) | 2.2.3 | Infrastructure as Code misconfigurations |
 | Secrets | [Gitleaks](https://github.com/gitleaks/gitleaks) | 8.30.1 | Hardcoded secrets and credentials |
 
 ---
@@ -119,8 +119,7 @@ By default Opengrep runs with the rules bundled in the CLI (`gerion_cli/sast_rul
 gerion-rules release): Gerion's own rules plus rules
 imported from GitLab, OpenCTEM, elttam, 0xdea and CodeVigilant, all under MIT or Apache-2.0
 (attribution in `gerion_cli/sast_rules/NOTICE`). They need no network access. The log names
-the version in use (`SAST rules: gerion-rules 0.2.0 (512 rules, bundled)`). They run on Opengrep's
-native engine (`--experimental`), which is much faster; rules from anywhere else use the default one.
+the version in use (`SAST rules: gerion-rules 0.2.0 (512 rules, bundled)`).
 
 `--sast-rules registry` uses the Semgrep Registry instead (`opengrep --config auto`), as the CLI
 did up to 1.1.x. Those rules are licensed under the Semgrep Rules License v1.0, which allows use
