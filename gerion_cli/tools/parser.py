@@ -2,7 +2,9 @@
 Parsing functionality for security tool outputs.
 """
 import hashlib
+import os
 import re
+from collections import Counter
 from datetime import datetime
 from functools import cmp_to_key, lru_cache
 
@@ -16,6 +18,7 @@ secrets_severity = 'HIGH'
 def generate_finding_template(metadata):
     return {
         'finding_id': None,
+        'previous_finding_id': None,
         'title': None,
         'description': None,
         'mitigation': None,
@@ -65,6 +68,31 @@ def generate_unique_id(strings):
     truncated_hash_hex = sha256_hash.hexdigest()[:12]
 
     return truncated_hash_hex
+
+def repository_path(path: str, root: str | None) -> str:
+    """`path` relative to `root`; unchanged if it is not inside."""
+    if not root:
+        return path
+    relative = os.path.relpath(os.path.realpath(path), root)
+    return path if relative.startswith('..') else relative.replace(os.sep, '/')
+
+
+def finding_ids(strings: list[str], previous: list[str]) -> dict:
+    """
+    The id of a finding and, if it is another, the one that 1.2 gave it: the platform
+    renames what it stored, so the finding keeps its history and its dismissal.
+    """
+    finding_id, previous_id = generate_unique_id(strings), generate_unique_id(previous)
+    return {'finding_id': finding_id, 'previous_finding_id': None if previous_id == finding_id else previous_id}
+
+
+_SUPPRESSION_COMMENT = re.compile(r'(#|//|/\*|<!--|--)\s*nosem(grep)?\b.*$', re.MULTILINE)
+
+
+def _code_fingerprint(code: str) -> str:
+    """The code without spaces or suppression comments, so neither changes the id."""
+    return re.sub(r'\s+', '', _SUPPRESSION_COMMENT.sub('', code))
+
 
 REDACTED = "[REDACTED]"
 MAX_VISIBLE_PER_SIDE = 4
@@ -195,13 +223,14 @@ def _extract_severity_for_vuln(vuln: dict, pkg_name: str, pkg_ecosystem: str) ->
 
 
 # Tools parsing functions
-def parse_secrets_tool_output(output, metadata):
+def parse_secrets_tool_output(output, metadata, root=None):
     """
     Parses the output of a secrets tool and formats it as a set of findings.
 
     Args:
         output: A list of dictionaries containing secret findings.
         metadata: Metadata about the scan.
+        root: Directory the reported paths are relative to (see get_scan_root).
 
     Returns:
         A list of dictionaries representing the unique findings.
@@ -210,7 +239,8 @@ def parse_secrets_tool_output(output, metadata):
     seen_finding_ids = set()
     for f in output:
         # Get fields safely - try different possible field names
-        file_path = f.get('File') or f.get('file') or f.get('file_path') or 'unknown'
+        reported_path = f.get('File') or f.get('file') or f.get('file_path') or 'unknown'
+        file_path = repository_path(reported_path, root)
         match_text = f.get('Match') or f.get('match') or f.get('secret') or 'unknown'
         rule_id = f.get('RuleID') or f.get('rule_id') or f.get('rule') or 'unknown'
         description = f.get('Description') or f.get('description') or 'No description available'
@@ -219,7 +249,9 @@ def parse_secrets_tool_output(output, metadata):
 
         template = generate_finding_template(metadata)
         # CRITICAL: ID must be generated from the RAW secret to ensure deduplication works
-        finding_id = str(generate_unique_id([file_path, str(match_text), rule_id]))
+        # and a dismissal never covers another secret found later in the same place
+        ids = finding_ids([file_path, str(match_text), rule_id], [reported_path, str(match_text), rule_id])
+        finding_id = ids['finding_id']
 
         # Redact secret for storage/display
         redacted_secret = redact_text(str(secret_value))
@@ -227,7 +259,7 @@ def parse_secrets_tool_output(output, metadata):
         # Check if the finding_id has already been processed
         if finding_id not in seen_finding_ids:
             result = {
-                'finding_id': finding_id,
+                **ids,
                 'title': f"Hard coded secret: {rule_id}",
                 'description': description,
                 # Use redacted secret in mitigation advice
@@ -310,7 +342,7 @@ def _dedup_vuln_details(vuln_details: list) -> list:
     return [{k: v for k, v in entry.items() if k != '_rank'} for entry in sorted_entries]
 
 
-def parse_sca_tool_output(output, metadata):
+def parse_sca_tool_output(output, metadata, root=None):
     """
     Parses the output of OSV-Scanner, grouped by package. Each finding represents
     one vulnerable package and aggregates all its CVEs, CWEs, computes max severity
@@ -319,18 +351,16 @@ def parse_sca_tool_output(output, metadata):
     results = []
     seen_finding_ids = set()
 
-    import os as _os
-    repo_root = metadata.get('code_path', '')
+    code_path = metadata.get('code_path', '')
 
     for result_item in output:
-        source_path = result_item.get('source', {}).get('path', 'unknown')
-        if repo_root and source_path and source_path != 'unknown':
-            try:
-                rel = _os.path.relpath(source_path, repo_root)
-                if not rel.startswith('..'):
-                    source_path = rel
-            except ValueError:
-                pass
+        reported_path = result_item.get('source', {}).get('path', 'unknown')
+        previous_path = reported_path
+        if code_path and reported_path and reported_path != 'unknown':
+            rel = os.path.relpath(reported_path, code_path)
+            if not rel.startswith('..'):
+                previous_path = rel
+        source_path = repository_path(reported_path, root) if root else previous_path
 
         for pkg_wrapper in result_item.get('packages', []):
             pkg = pkg_wrapper.get('package', {})
@@ -399,7 +429,8 @@ def parse_sca_tool_output(output, metadata):
             fix_versions = [fix for fix in fix_by_cve.values() if fix]
             component_fix = max(fix_versions, key=_version_sort_key) if fix_versions else None
 
-            finding_id = str(generate_unique_id([source_path, pkg_name, pkg_version]))
+            ids = finding_ids([source_path, pkg_name, pkg_version], [previous_path, pkg_name, pkg_version])
+            finding_id = ids['finding_id']
 
             if finding_id in seen_finding_ids:
                 continue
@@ -428,7 +459,7 @@ def parse_sca_tool_output(output, metadata):
 
             template = generate_finding_template(metadata)
             result = {
-                'finding_id': finding_id,
+                **ids,
                 'title': title,
                 'description': description,
                 'mitigation': mitigation_text,
@@ -450,21 +481,28 @@ def parse_sca_tool_output(output, metadata):
 
     return results
 
-def parse_sast_tool_output(output, metadata):
+def parse_sast_tool_output(output, metadata, root=None):
     """
     Parses the output of a SAST tool (Opengrep) and formats it as a set of findings.
     
     Args:
         output: List of Opengrep result objects.
         metadata: Metadata about the scan.
+        root: Directory the reported paths are relative to (see get_scan_root).
     """
     results = []
     seen_ids = set()
+    occurrences = Counter()
 
-    for item in output:
+    # Repeated code is told apart by its order in the file, and one match per line is kept:
+    # neither may depend on the order of the report
+    for item in sorted(output, key=lambda item: (
+        item.get('path', ''), item.get('start', {}).get('line', 0), item.get('extra', {}).get('lines', '')
+    )):
         # Opengrep specific fields
         rule_id = item.get('check_id', 'unknown')
-        file_path = item.get('path', 'unknown')
+        reported_path = item.get('path', 'unknown')
+        file_path = repository_path(reported_path, root)
         start_line = item.get('start', {}).get('line', 0)
         extra = item.get('extra', {})
         message = extra.get('message', 'No description available')
@@ -486,13 +524,19 @@ def parse_sast_tool_output(output, metadata):
         cwe_list = extra.get('metadata', {}).get('cwe', [])
         if isinstance(cwe_list, str): cwe_list = [cwe_list]  # noqa: E701
 
-        # Unique ID
-        finding_id = str(generate_unique_id([file_path, str(start_line), rule_id]))
-
-        if finding_id not in seen_ids:
+        # One finding per rule and line. The id does not use the line: moving code must not change it
+        if (file_path, start_line, rule_id) not in seen_ids:
+            code = _code_fingerprint(extra.get('lines', ''))
+            occurrences[file_path, rule_id, code] += 1
+            previous_path = item.get('previous_path', reported_path)
+            previous_rule_id = item.get('previous_check_id', rule_id)
+            ids = finding_ids(
+                ['SAST', file_path, rule_id, code, str(occurrences[file_path, rule_id, code])],
+                [previous_path, str(start_line), previous_rule_id],
+            )
             template = generate_finding_template(metadata)
             result = {
-                'finding_id': finding_id,
+                **ids,
                 'title': f"{rule_id}",
                 'description': message,
                 'mitigation': f"Fix suggested: {fix}" if fix else "Review code logic.",
@@ -519,21 +563,23 @@ def parse_sast_tool_output(output, metadata):
                  final_finding['trace'] = item['trace']
 
             results.append(final_finding)
-            seen_ids.add(finding_id)
+            seen_ids.add((file_path, start_line, rule_id))
 
     return results
 
-def parse_iac_tool_output(output, metadata):
+def parse_iac_tool_output(output, metadata, root=None):
     """
     Parses the output of a KICS IaC scan and formats it as a set of findings.
     Args:
         output: A list of KICS query objects (from the 'queries' key).
         metadata: Metadata about the scan.
+        root: Directory the reported paths are relative to (see get_scan_root).
     Returns:
         A list of dictionaries representing the unique findings.
     """
     results = []
-    seen_finding_ids = set()
+    seen_findings = set()
+    occurrences = Counter()
 
     for query in output:
         # Query level fields
@@ -555,21 +601,29 @@ def parse_iac_tool_output(output, metadata):
         severity = severity_map.get(severity_raw, 'LOW')
 
         # Iterate over files where this query matched
-        for f in query.get('files', []):
-            file_path = f.get('file_name', 'unknown')
+        # Same reason as in parse_sast_tool_output: KICS changes the order from run to run
+        for f in sorted(query.get('files', []), key=lambda f: (
+            f.get('file_name', ''), f.get('line', 0), f.get('search_key', ''), f.get('search_value', '')
+        )):
+            reported_path = f.get('file_name', 'unknown')
+            file_path = repository_path(reported_path, root)
             line = f.get('line', 0)
             issue_type = f.get('issue_type', 'unknown')
             expected_value = f.get('expected_value', 'See documentation')
             actual_value = f.get('actual_value', 'unknown')  # noqa: F841
 
-            # Create unique ID
-            finding_id = str(generate_unique_id([file_path, query_id, str(line)]))
-
-            if finding_id not in seen_finding_ids:
+            # One finding per query and line. The id uses the place in the document, not the line
+            if (file_path, query_id, line) not in seen_findings:
+                place = f"{f.get('search_key', '')}\n{f.get('search_value', '')}"
+                occurrences[file_path, query_id, place] += 1
+                ids = finding_ids(
+                    ['IaC', file_path, query_id, place, str(occurrences[file_path, query_id, place])],
+                    [reported_path, query_id, str(line)],
+                )
                 template = generate_finding_template(metadata)
 
                 result = {
-                    'finding_id': finding_id,
+                    **ids,
                     'title': query_name,
                     'description': f"{description}\nIssue Type: {issue_type}",
                     'mitigation': f"Expected: {expected_value}",
@@ -586,6 +640,6 @@ def parse_iac_tool_output(output, metadata):
                 }
 
                 results.append({**template, **result})
-                seen_finding_ids.add(finding_id)
+                seen_findings.add((file_path, query_id, line))
 
     return results

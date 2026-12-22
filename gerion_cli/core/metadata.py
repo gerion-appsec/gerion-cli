@@ -61,6 +61,21 @@ def find_git_repo(path):
             return toplevel
     return None
 
+
+def get_scan_root(code_path) -> str:
+    """
+    Directory that the paths of the findings are relative to, so they do not depend on
+    where the scan runs: the repository that contains the scanned path or, outside a
+    repository, the scanned directory. A repository in the user's home is not a project.
+    """
+    path = Path(code_path).resolve()
+    directory = path if path.is_dir() else path.parent
+    toplevel = _git_toplevel(directory)
+    if toplevel and Path(toplevel).resolve() != Path.home().resolve():
+        return str(Path(toplevel).resolve())
+    return str(directory)
+
+
 def _detect_cicd_platform():
     """Detect the CI/CD platform from environment variables."""
     if os.getenv("JENKINS_URL"):
