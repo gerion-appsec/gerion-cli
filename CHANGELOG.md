@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 2.1.0 — unreleased
 
 ### Cryptographic inventory
 
@@ -10,6 +10,8 @@
   `make install` again to add it. The JSON output has a new key, `cbom`.
 - **If you upload results,** update the platform first: one that does not accept CBOMs makes
   `scan-all` exit with code 4.
+
+## Unreleased
 
 **Before upgrading:** the Gerion platform must accept `previous_finding_id`. An older one ignores
 it: every SAST and IaC finding is closed and created again, and its dismissal is lost.
