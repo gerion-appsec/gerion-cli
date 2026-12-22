@@ -117,6 +117,12 @@ Each scan command accepts the same core set of options:
 
 The IaC scan additionally accepts `--queries-path` to specify a custom KICS queries directory.
 
+### Code that SAST leaves out
+
+Opengrep does not scan `test/`, `tests/`, `node_modules/`, `vendor/`, `build/`, `dist/`, `.venv/`, `.tox/`
+or `*.min.js`, nor what git ignores. A `.semgrepignore` file in the project, with the syntax of
+`.gitignore`, **replaces** that list. The other scanners do scan the tests.
+
 ### SAST rules
 
 By default Opengrep runs with the rules bundled in the CLI (`gerion_cli/sast_rules/`, a
