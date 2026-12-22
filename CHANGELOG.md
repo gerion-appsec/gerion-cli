@@ -13,6 +13,16 @@
 - **If you upload results,** update the platform first: one that does not accept CBOMs makes
   `scan-all` exit with code 4.
 
+## 2.0.1 — unreleased
+
+### Fixed
+
+- SAST: in Python, every `execute()` whose argument was not a literal was reported as an SQL
+  injection of high severity. Projects that use SQLAlchemy got one for almost every query. Now only
+  queries built from strings are reported, also inside `text()` and `raw()`. The rule id changes from
+  `openctem.python.sqli.string-built-query` to `gerion.python.sqli.string-built-query`.
+- SAST: GitHub Actions that are not pinned to a commit were reported twice, by two rules.
+
 ## 2.0.0 — 2026-12-22
 
 Includes 1.2.0, which was not published: coming from 1.1, read that section too.
