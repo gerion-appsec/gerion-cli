@@ -67,7 +67,7 @@ def _id_prefix(rules_dir: str) -> str:
 
 
 def _previous_path(path: str, code_path: str) -> str:
-    """The path that the engine used up to 1.2 reported: the scanned path as it was given, plus the rest."""
+    """The path that Opengrep 1.x, used up to 1.2, reported: the scanned path as it was given, plus the rest."""
     relative = os.path.relpath(path, code_path)
     if relative == ".":  # the scanned path is a file
         return code_path.removeprefix("./")
@@ -109,20 +109,15 @@ def run_sast_tool(code_path: str, timeout: int = 180, rules: str | None = None) 
         list: opengrep results. Raises ToolError on failure.
     """
     config = resolve_rules_config(rules)
-    bundled = config == str(BUNDLED_RULES_FILE)
     # Without --error, opengrep exits 0 with or without findings; non-zero is a
     # failure (e.g. 2 when the rules cannot be fetched or the path does not exist).
     data = run_tool(
         "opengrep",
         lambda report_path: [
             "opengrep", "scan",
-            # Opengrep's native engine starts much faster. gerion-rules checks that it accepts every
-            # bundled rule; rules from elsewhere may need the default one (e.g. 'join' mode).
-            *(["--experimental"] if bundled else []),
             "--config", config,
             "--json",
             "--output", report_path,
-            "--disable-version-check",  # Optimization: skip version check for speed
             path_arg(code_path),
         ],
         timeout=timeout,
@@ -130,7 +125,7 @@ def run_sast_tool(code_path: str, timeout: int = 180, rules: str | None = None) 
     if not isinstance(data, dict):
         raise ToolError("opengrep wrote an unexpected report (expected a JSON object).")
     results = data.get('results') or []
-    if bundled:
+    if config == str(BUNDLED_RULES_FILE):
         _name_bundled_rules(results, code_path)
     elif config != "auto":
         _name_custom_rules(results, config)

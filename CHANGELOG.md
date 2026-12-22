@@ -21,11 +21,14 @@ it: every SAST and IaC finding is closed and created again, and its dismissal is
 
 ### Speed
 
-- SAST with the bundled rules takes 1 to 2 seconds on a small project instead of about 10:
-  gerion-rules 0.2.0 ships its 512 rules in one JSON file, and Opengrep runs its native engine
-  (`--experimental`). The registry and your own rules still use the default engine. To compare, run
-  the bundled file with it: `--sast-rules <install dir>/gerion_cli/sast_rules/rules.json`.
-- The rule `jsp-likely-xss` is gone: the native engine rejects its `join` mode.
+- SAST takes about 1 second on a small project instead of 10: gerion-rules 0.2.0 ships its 512 rules
+  in one JSON file, and Opengrep 2 no longer starts Python.
+- The rule `jsp-likely-xss` is gone. It never reported anything on the benchmark.
+
+### Dependencies
+
+- Opengrep 2.2.0, KICS 2.2.3 and OSV-Scanner 2.7.1. Run `make install` again if you do not use the
+  container: Opengrep 1.x still works, but it is slower.
 
 ## 1.2.0 — 2026-11-13
 
