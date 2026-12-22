@@ -166,8 +166,8 @@ def generate_markdown_content(results: dict[str, Any]) -> str:
                 file_path = markdown_cell(finding.get('file_path', 'N/A'))
 
                 if has_premium:
-                    risk_score = markdown_cell(finding.get('risk_score', 'N/A'))
-                    reachability = markdown_cell(finding.get('reachability', 'N/A'))
+                    risk_score = markdown_cell(finding.get('risk_score') or 'N/A')
+                    reachability = markdown_cell(finding.get('reachability') or 'N/A')
                     markdown_content += f"| {severity_emoji} {severity_normalized} | {risk_score} | {reachability} | {cve} | {component} | `{file_path}` |\n"
                 else:
                     markdown_content += f"| {severity_emoji} {severity_normalized} | {cve} | {component} | `{file_path}` |\n"
