@@ -16,7 +16,7 @@
 # ------------------------------------------------------------------------------
 # Stage 1: tool-builder
 # ------------------------------------------------------------------------------
-FROM --platform=$BUILDPLATFORM python:3.13-slim-trixie@sha256:e48f59cdba69a3cbd9ed2cf0f348d90d45a8d350d98134cf1070bc106ee9ed90 AS tool-builder
+FROM --platform=$BUILDPLATFORM python:3.13-slim-trixie@sha256:608ead88b4be5e5f73e861b3fc7cc07076c9565a907051140a252e4d7be36534 AS tool-builder
 
 ARG TARGETARCH
 
@@ -24,13 +24,13 @@ ARG GITLEAKS_VERSION=8.30.1
 ARG GITLEAKS_SHA256_AMD64=551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb
 ARG GITLEAKS_SHA256_ARM64=e4a487ee7ccd7d3a7f7ec08657610aa3606637dab924210b3aee62570fb4b080
 
-ARG OPENGREP_VERSION=v1.33.1
-ARG OPENGREP_SHA256_AMD64=46e8133cc490f9f50518061590ce2f6be5a08afaeda034471c0ceda4b3899808
-ARG OPENGREP_SHA256_ARM64=d1433f63a90b8bc0b6ad4b498a13b372b856ce9a754a43484ba4920fe2d76dcf
+ARG OPENGREP_VERSION=v2.2.0
+ARG OPENGREP_SHA256_AMD64=c5c4eaa125fb86348107e90faedee4fb8dfcd69b02eede3d035a7dd798e73a74
+ARG OPENGREP_SHA256_ARM64=135a399a546e555f386dec49fd66ccd4a569245d0e304b0109974c98d97470ca
 
-ARG OSV_SCANNER_VERSION=2.7.0
-ARG OSV_SCANNER_SHA256_AMD64=160c6253e2922e9e0a6a9771c5c4c40a4b3c6090b34a3cdd5e80c96cc2e4218b
-ARG OSV_SCANNER_SHA256_ARM64=4061ef4c021ed3c47f203b818f337e351336cc5cd67c0274fc36bd1dfc728dd7
+ARG OSV_SCANNER_VERSION=2.7.1
+ARG OSV_SCANNER_SHA256_AMD64=fb7dab19a8bd9bbe5c3189f09d4b7ee1820c9553a23bac202648a56efd2f6ee8
+ARG OSV_SCANNER_SHA256_ARM64=983d22fbad9724514e3fcc6acc83b5fa64c5ffa6b0d9f510028f22c1b223ff81
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
     curl \
@@ -49,7 +49,7 @@ RUN set -eu; \
     esac; \
     curl -fsSL -o gitleaks.tar.gz "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_${GL_ARCH}.tar.gz"; \
     echo "${GL_SHA}  gitleaks.tar.gz" | sha256sum -c -; \
-    curl -fsSL -o opengrep "https://github.com/opengrep/opengrep/releases/download/${OPENGREP_VERSION}/opengrep_manylinux_${OG_ARCH}"; \
+    curl -fsSL -o opengrep "https://github.com/opengrep/opengrep/releases/download/${OPENGREP_VERSION}/opengrep_linux_${OG_ARCH}"; \
     echo "${OG_SHA}  opengrep" | sha256sum -c -; \
     curl -fsSL -o osv-scanner "https://github.com/google/osv-scanner/releases/download/v${OSV_SCANNER_VERSION}/osv-scanner_linux_${OSV_ARCH}"; \
     echo "${OSV_SHA}  osv-scanner" | sha256sum -c -; \
@@ -60,11 +60,11 @@ RUN set -eu; \
 # ------------------------------------------------------------------------------
 # Stage 2: kics-builder
 # ------------------------------------------------------------------------------
-FROM --platform=$BUILDPLATFORM golang:1.27-trixie@sha256:c47c3fda018d13d43a6bf5ebac3e5bba8a23a35782aa4faf531afaf47c64c39f AS kics-builder
+FROM --platform=$BUILDPLATFORM golang:1.27-trixie@sha256:9e90ede802d84ae4c908cea5ebd9751386bd5c925d94e51c45b38844341e4e50 AS kics-builder
 
 ARG TARGETARCH
-ARG KICS_VERSION=v2.2.0
-ARG KICS_COMMIT=453066aa9c66014ad7aee7dd0149ba1944c78050
+ARG KICS_VERSION=v2.2.3
+ARG KICS_COMMIT=79706294ea1647dbaea9c0cd0aeaed6a89525c2c
 
 WORKDIR /build
 
@@ -81,7 +81,7 @@ RUN CGO_ENABLED=0 GOOS=linux GOARCH="${TARGETARCH}" go build -trimpath \
 # Locked runtime requirements with hashes. Only depends on pyproject.toml/uv.lock,
 # so the dependency layer in the final image is cached when only source changes.
 # ------------------------------------------------------------------------------
-FROM --platform=$BUILDPLATFORM python:3.13-slim-trixie@sha256:e48f59cdba69a3cbd9ed2cf0f348d90d45a8d350d98134cf1070bc106ee9ed90 AS cli-reqs
+FROM --platform=$BUILDPLATFORM python:3.13-slim-trixie@sha256:608ead88b4be5e5f73e861b3fc7cc07076c9565a907051140a252e4d7be36534 AS cli-reqs
 
 COPY --from=ghcr.io/astral-sh/uv:0.13.7@sha256:96f40d3904aad8d0bd010539001d36c8e2188b981e1334471a90c4a1d93bb490 /uv /usr/local/bin/uv
 
@@ -92,7 +92,7 @@ RUN uv export --locked --no-dev --no-emit-project --format requirements-txt -o /
 # ------------------------------------------------------------------------------
 # Stage 4: cli-wheel
 # ------------------------------------------------------------------------------
-FROM --platform=$BUILDPLATFORM python:3.13-slim-trixie@sha256:e48f59cdba69a3cbd9ed2cf0f348d90d45a8d350d98134cf1070bc106ee9ed90 AS cli-wheel
+FROM --platform=$BUILDPLATFORM python:3.13-slim-trixie@sha256:608ead88b4be5e5f73e861b3fc7cc07076c9565a907051140a252e4d7be36534 AS cli-wheel
 
 COPY --from=ghcr.io/astral-sh/uv:0.13.7@sha256:96f40d3904aad8d0bd010539001d36c8e2188b981e1334471a90c4a1d93bb490 /uv /usr/local/bin/uv
 
@@ -106,7 +106,7 @@ RUN rm -rf gerion_cli/pro && uv build --wheel --out-dir /wheels
 # ------------------------------------------------------------------------------
 # Stage 5: final
 # ------------------------------------------------------------------------------
-FROM python:3.13-slim-trixie@sha256:e48f59cdba69a3cbd9ed2cf0f348d90d45a8d350d98134cf1070bc106ee9ed90
+FROM python:3.13-slim-trixie@sha256:608ead88b4be5e5f73e861b3fc7cc07076c9565a907051140a252e4d7be36534
 
 # - git: required by Gitleaks and Opengrep, and read by the CLI for repository metadata
 RUN apt-get update && apt-get install -y --no-install-recommends \

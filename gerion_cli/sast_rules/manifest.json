@@ -1,8 +1,8 @@
 {
  "name": "gerion-rules",
- "version": "0.1.0",
- "built": "2026-11-13T16:23:59+00:00",
- "rules": 513,
+ "version": "0.3.0",
+ "built": "2026-12-22T19:54:18+00:00",
+ "rules": 535,
  "sources": [
   {
    "name": "gitlab",
@@ -14,13 +14,13 @@
    "name": "openctem",
    "repo": "https://github.com/openctemio/sast-rules.git",
    "ref": "9077d3549dbd4aefa693ed96c3607f69ed054f9e",
-   "rules": 41
+   "rules": 40
   },
   {
    "name": "elttam",
    "repo": "https://github.com/elttam/semgrep-rules.git",
    "ref": "244268562cc92d33f54b8a60a187df5520f91b26",
-   "rules": 29
+   "rules": 28
   },
   {
    "name": "0xdea",
@@ -38,10 +38,20 @@
  "files": {
   "rules/gerion/csharp/newtonsoft-type-name-handling.yml": "56f7485da3e62cda181c73ae42e5085e4471db2760d35a3ac7b85eb8418beb83",
   "rules/gerion/generic/django-template-autoescape-off.yml": "f45aa1438933c8753dd2b59b53f59bb69182dcea3e0037a56d21abd6d41b2db0",
+  "rules/gerion/generic/ejs-unescaped-output.yml": "1845e36d37e2f4f4707020e0f65b65832edbdc1fe6072a78053f661bf5e926fc",
+  "rules/gerion/generic/handlebars-unescaped-output.yml": "1107efa04a4ff69102869ffe331bae25a68a3e9fd39a962949a45c8001ca7eea",
+  "rules/gerion/generic/pug-unescaped-output.yml": "705dccdebfecc00fd461ff9e9337671fc0eebb6c77d2bd4a9724508ea0a9dd31",
   "rules/gerion/generic/spring-actuator-all-endpoints-properties.yml": "b42bd850dcbc2e7a564d6d86ce7dfeff33df6cbb789e68760deb0682557d6f15",
+  "rules/gerion/generic/vue-unescaped-output.yml": "38800fe0dc09da445449908456f68f9fda70bb5df1ab1f4be4b4b88f11d032e3",
   "rules/gerion/java/spring-csrf-disabled.yml": "e28a3dd5febe0dc7d62a84677c655dc19b81ed830c0d054261a3d6ed3a95106a",
+  "rules/gerion/javascript/browser-xss.yml": "410400fcc2aa766b85d8f80878d474e6db3dc79435055830c58f884a3a14b7d4",
+  "rules/gerion/javascript/insecure-options.yml": "cd4410b2e98a441442d95888cb03f92a968fba65a0d3c49caadd3bde606ea08a",
+  "rules/gerion/javascript/request-injection.yml": "2b3e2f0a91071f13ee9ae3271f15ce59612748746619e46a2a6d0721ada369e2",
+  "rules/gerion/javascript/unsafe-parsing.yml": "45912860d57f7f43db55ee24db03560df03f4aa3abd01e8a96b90ce7247ff8f4",
+  "rules/gerion/javascript/weak-crypto.yml": "3ffe0dd3e46d54bd2db5aaeee95c4090778afc500358e992c48872892d9f5b42",
   "rules/gerion/python/sqli-request-to-execute.yml": "28696501fa045b78d6fb9a85aad63c66c22316070331e8b2666cc1648d69c0d4",
   "rules/gerion/python/sqli-string-built-query.yml": "a6b777bc50b505a8b72aa8e48fb7361259169446d04787fbfbbc1c55c0165915",
+  "rules/gerion/yaml/github-actions-script-injection.yml": "af1fad7658c1069ece73901a5e4c866920d37f0ab9b362c4ef3f8729b42c6ce1",
   "rules/gerion/yaml/github-actions-unpinned-action.yml": "3fa8caa5e3dc2b9cdf56962c2d0c456ed8bb573f42f38a131f9674258b99c058",
   "rules/gerion/yaml/spring-actuator-all-endpoints.yml": "af9baa594d537dd52060c7422c6d5ff7fb33bbd01aed5605341371379045be6e",
   "rules/imported/0xdea/rules/c/argv-envp-access.yaml": "2bf16ed7fcca57a1c0e1b82df50ff0af53de704308e4e54e87c7d2581b31118e",
@@ -132,7 +142,6 @@
   "rules/imported/codevigilant/php/wordpress/xss/filtered_add_query_arg.yaml": "1d749738ed98eed9ac41bedd454ee5ea1e588c4550ebad20cca252ee283df080",
   "rules/imported/codevigilant/php/wordpress/xss/variables_substitutes.yaml": "9fa0171f4431987a158be68896aea12ebd28ab97c77c0c28c800a6af6e29bee2",
   "rules/imported/codevigilant/php/wordpress/xss/variables_substitutes_1.yaml": "ac1e3bfffd4ea7b6cdf2314f7413ee230c00fa4a84903adaba16e167cf017090",
-  "rules/imported/elttam/rules/generic/jsp-likely-xss.yaml": "0db45f7b4e4927a1edbc9de13f07810ca9b2a5dcd0aa27f92177f843255b1b70",
   "rules/imported/elttam/rules/go/lang/security/audit/executable-symlink.yaml": "1697f217fde5994eb820c926fecfd5f5d1db1bb53d1b053457b7ef517afa488f",
   "rules/imported/elttam/rules/go/lang/security/audit/sprintf-plain-string.yaml": "7ff3c273d5c0b77c273a19ab220b5b5139ca41e88993d73642db075c7fca4ca3",
   "rules/imported/elttam/rules/go/lang/security/audit/uintptr-nonatomic.yaml": "7b48be90b417bd0965cdf1f8531cc790a6b078bd00fb37554b026203e66eb3d3",
@@ -441,7 +450,6 @@
   "rules/imported/openctem/rules/openctem/javascript/hardcoded-hmac-key.yaml": "f1d467a540e39025f9d44263daff87af09a95e41242318e547d9e6cd058c2736",
   "rules/imported/openctem/rules/openctem/javascript/open-redirect.yaml": "7fd99ce9e54b5966ac0b03f40ad62c66afde083491b268fad4c27627ad86f2d8",
   "rules/imported/openctem/rules/openctem/javascript/postmessage-wildcard.yaml": "523ea73c5f2535321db726446dea8b5d1d8edcd28aa16eb302ec6a5e24d915ca",
-  "rules/imported/openctem/rules/openctem/javascript/property-from-request.yaml": "82a146af9ba8aeb8721661b3a442585bb7bd4ab3737f641f2a35385ea3e83666",
   "rules/imported/openctem/rules/openctem/javascript/prototype-pollution-walk.yaml": "c5d577f46bfc2870f23ebb0a86c22c7176ec4c58841b24e2bd50a80379284325",
   "rules/imported/openctem/rules/openctem/javascript/sendfile-non-literal.yaml": "c4b169622738986e1b020f88c59b02bd9b05ed560f293e1ad6c38192539f45ac",
   "rules/imported/openctem/rules/openctem/javascript/sqli-raw-query.yaml": "b1ae3042d8c4fc4d3cde1301242c03d5e6390df65212cbcd198ac5c5d3517e28",

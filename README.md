@@ -12,9 +12,9 @@ A unified command-line interface for running security scans on codebases. Gerion
 
 | Type | Tool | Version | Detects |
 |------|------|---------|---------|
-| SAST | [Opengrep](https://github.com/opengrep/opengrep) | 1.33.1 | Code vulnerabilities and anti-patterns |
-| SCA | [OSV-Scanner](https://github.com/google/osv-scanner) | 2.7.0 | Vulnerable dependencies (CVEs) |
-| IaC | [KICS](https://github.com/Checkmarx/kics) | 2.2.0 | Infrastructure as Code misconfigurations |
+| SAST | [Opengrep](https://github.com/opengrep/opengrep) | 2.2.0 | Code vulnerabilities and anti-patterns |
+| SCA | [OSV-Scanner](https://github.com/google/osv-scanner) | 2.7.1 | Vulnerable dependencies (CVEs) |
+| IaC | [KICS](https://github.com/Checkmarx/kics) | 2.2.3 | Infrastructure as Code misconfigurations |
 | Secrets | [Gitleaks](https://github.com/gitleaks/gitleaks) | 8.30.1 | Hardcoded secrets and credentials |
 
 ---
@@ -119,7 +119,11 @@ By default Opengrep runs with the rules bundled in the CLI (`gerion_cli/sast_rul
 gerion-rules release): Gerion's own rules plus rules
 imported from GitLab, OpenCTEM, elttam, 0xdea and CodeVigilant, all under MIT or Apache-2.0
 (attribution in `gerion_cli/sast_rules/NOTICE`). They need no network access. The log names
-the version in use (`SAST rules: gerion-rules 0.1.0 (513 rules, bundled)`).
+the version in use (`SAST rules: gerion-rules 0.3.0 (535 rules, bundled)`).
+
+They cover Python, Java, JavaScript, TypeScript, Go, C#, PHP (mainly WordPress), Scala, C and C++.
+If the project has code in a language without rules, such as Kotlin or Ruby, the scan warns
+that it was not analysed.
 
 `--sast-rules registry` uses the Semgrep Registry instead (`opengrep --config auto`), as the CLI
 did up to 1.1.x. Those rules are licensed under the Semgrep Rules License v1.0, which allows use
@@ -136,6 +140,22 @@ Rules may use the legacy severities (`ERROR`, `WARNING`, `INFO`) or `CRITICAL`, 
 `MEDIUM`, `LOW`; both map to the same four Gerion severities.
 
 The SCA scan uses OSV-Scanner with the `--no-resolve` flag. This disables dynamic/estimated dependency resolution for open manifests (like `requirements.txt`) to prevent false positives caused by resolving to the minimum compatible versions of transitive dependencies. For projects utilizing lockfiles (such as `poetry.lock`, `package-lock.json`, etc.), transitive dependencies are still fully analyzed since they are already explicitly declared in the lockfile.
+
+### Finding ids
+
+The platform follows a finding from one scan to the next by its `finding_id`, and a dismissal
+applies to that id. File paths are relative to the root of the repository, so the directory the scan
+runs from does not matter. Outside a repository they are relative to the scanned directory.
+
+| Scan | The id is made of | It changes when |
+|---|---|---|
+| SAST | File, rule, matched code without spaces, and its order if the same code repeats in the file | The matched code is edited or the file is renamed |
+| IaC | File, query, place in the document, and its order if it repeats | The element is renamed |
+| Secrets | File, rule and matched text | The secret changes: a dismissal never covers another secret |
+| SCA | File, package and version | The package is upgraded: a dismissal never covers another version |
+
+`previous_finding_id` is the id that version 1.2 gave to the same finding, or `null` if it did not
+change. The platform uses it to rename what it already stored.
 
 ### Output routing
 

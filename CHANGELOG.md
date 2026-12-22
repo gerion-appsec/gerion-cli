@@ -1,6 +1,49 @@
 # Changelog
 
-## 1.2.0 — 2026-11-13
+## 2.0.0 — 2026-12-22
+
+Includes 1.2.0, which was not published: coming from 1.1, read that section too.
+
+**Before upgrading:** the Gerion platform must accept `previous_finding_id`. An older one ignores
+it: every SAST and IaC finding is closed and created again, and its dismissal is lost.
+
+### Findings keep their id
+
+- The id of a SAST or IaC finding no longer uses the line number, so moving code does not close the
+  finding and open another one without its dismissal. It uses the file, the rule and the matched
+  code (IaC: the place in the document). Rewriting the vulnerable line still changes it.
+- File paths are relative to the repository, whatever the directory the scan runs from. They were
+  relative to the current directory, so the same finding had several ids.
+- Each finding whose id changed carries `previous_finding_id`, the id that 1.2 gave it. The platform
+  renames what it stored and keeps history and dismissals. A finding whose line moved between the
+  last scan with 1.2 and the first one with this version cannot be matched and counts as new.
+- SAST titles are the rule id (`gerion.python.sqli.string-built-query`). They included the directory
+  where the CLI was installed. The ids of your own rules (`--sast-rules <path>`) no longer include
+  where the rules are.
+
+### SAST for JavaScript and TypeScript
+
+- gerion-rules 0.3.0 adds 23 rules, most of them for JavaScript and TypeScript: command, SQL, code
+  and NoSQL injection, SSRF, XSS in Express, the browser and templates (EJS, Pug, Handlebars, Vue),
+  unsafe deserialization, XXE, session cookies, TLS, JWT, CORS and weak cryptography. Another finds
+  script injection in GitHub Actions. **A project can report new HIGH findings**, which matters if
+  the pipeline uses `--fail-on high`.
+- The rule `property-name-from-input` is gone: it reported any copy of properties in a loop.
+- The scan warns when the project has code in a language without rules, such as Kotlin or Ruby.
+  Before, it looked like code without problems.
+
+### Speed
+
+- SAST takes about 1 second on a small project instead of 10: gerion-rules 0.2.0 ships its 512 rules
+  in one JSON file, and Opengrep 2 no longer starts Python.
+- The rule `jsp-likely-xss` is gone. It never reported anything on the benchmark.
+
+### Dependencies
+
+- Opengrep 2.2.0, KICS 2.2.3 and OSV-Scanner 2.7.1. Run `make install` again if you do not use the
+  container: Opengrep 1.x still works, but it is slower.
+
+## 1.2.0 — 2026-11-13 (not published)
 
 ### SAST rules
 

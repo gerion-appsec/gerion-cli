@@ -25,7 +25,7 @@ def _failing_runner(code_path, timeout):
 
 
 def _parser_for(severity):
-    def parser(output, metadata):
+    def parser(output, metadata, root):
         return [{"finding_id": item["id"], "scan_type": metadata["scan_type"], "severity": severity,
                  "title": "t", "file_path": "f", "line_number": 1} for item in output]
     return parser

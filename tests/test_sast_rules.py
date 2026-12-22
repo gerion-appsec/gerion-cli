@@ -10,6 +10,8 @@ from gerion_cli.tools import _runner, sast
 from gerion_cli.tools.parser import parse_sast_tool_output
 from gerion_cli.tools.sast import BUNDLED_RULES_DIR, REGISTRY_WARNING, run_sast_tool
 
+needs_opengrep = pytest.mark.skipif(not shutil.which("opengrep"), reason="opengrep is not installed")
+
 
 @pytest.fixture
 def opengrep_argv(monkeypatch):
@@ -30,7 +32,7 @@ def _config(argv):
 
 def test_bundled_rules_are_the_default(opengrep_argv):
     run_sast_tool(".")
-    assert _config(opengrep_argv["argv"]) == str(BUNDLED_RULES_DIR / "rules")
+    assert _config(opengrep_argv["argv"]) == str(BUNDLED_RULES_DIR / "rules.json")
 
 
 def test_registry_is_opt_in_and_warns_about_its_licence(opengrep_argv, monkeypatch):
@@ -60,10 +62,10 @@ def test_the_bundle_ships_with_its_licences():
     assert manifest["rules"] > 0
     for name in ("LICENSE", "NOTICE", "LICENSES/MIT.txt", "LICENSES/Apache-2.0.txt"):
         assert (BUNDLED_RULES_DIR / name).is_file(), name
-    # Every imported rule file names an allowed licence
-    for path in (BUNDLED_RULES_DIR / "rules").rglob("*.y*ml"):
-        head = path.read_text(errors="ignore")[:200]
-        assert "SPDX-License-Identifier: MIT" in head or "SPDX-License-Identifier: Apache-2.0" in head, path
+    rules = json.loads((BUNDLED_RULES_DIR / "rules.json").read_text())["rules"]
+    assert len(rules) == manifest["rules"]
+    for rule in rules:
+        assert rule["metadata"]["gerion"]["license"] in ("MIT", "Apache-2.0"), rule["id"]
 
 
 def test_scan_all_passes_the_rules_option_to_sast_only(monkeypatch):
@@ -95,9 +97,74 @@ def test_cvss_style_severities_keep_their_level(mock_metadata):
     assert [f["severity"] for f in findings] == ["HIGH", "MEDIUM", "LOW", "CRITICAL", "HIGH", "MEDIUM", "LOW"]
 
 
-@pytest.mark.skipif(not shutil.which("opengrep"), reason="opengrep is not installed")
+@needs_opengrep
 def test_bundled_rules_run_offline_with_opengrep(tmp_path):
     app_file = tmp_path / "app.py"
     app_file.write_text('def view(cursor, name):\n    cursor.execute("SELECT * FROM t WHERE n = \'%s\'" % name)\n')
     results = run_sast_tool(str(tmp_path))
-    assert any(r["check_id"].endswith("gerion.python.sqli.string-built-query") for r in results)
+    assert "gerion.python.sqli.string-built-query" in [r["check_id"] for r in results]
+
+
+@needs_opengrep
+def test_ids_of_custom_rules_do_not_include_where_the_rules_are(tmp_path, monkeypatch):
+    rules = tmp_path / "rules" / "python"
+    rules.mkdir(parents=True)
+    (rules / "r.yml").write_text(
+        "rules:\n- {id: acme.no-eval, languages: [python], severity: ERROR, message: m, pattern: eval(...)}\n"
+    )
+    project = tmp_path / "project"
+    project.mkdir()
+    (project / "a.py").write_text("eval(x)\n")
+    for cwd, config in ((project, tmp_path / "rules"), (tmp_path, "rules"), (project, "../rules")):
+        monkeypatch.chdir(cwd)
+        [result] = run_sast_tool(str(project), rules=str(config))
+        assert result["check_id"] == "python.acme.no-eval"
+    [result] = run_sast_tool(str(project), rules=str(rules / "r.yml"))
+    assert result["check_id"] == "acme.no-eval"
+
+
+def _scan_reporting(monkeypatch, scanned, **options):
+    """Warnings of a scan whose Opengrep report lists these files."""
+    warnings = []
+    monkeypatch.setattr(sast, "warning", warnings.append)
+    monkeypatch.setattr(sast, "run_tool", lambda *args, **kwargs: {"results": [], "paths": {"scanned": scanned}})
+    run_sast_tool(".", **options)
+    return warnings
+
+
+def test_languages_without_rules_are_named(monkeypatch):
+    [message] = _scan_reporting(monkeypatch, ["a.py", "src/Main.kt", "build.gradle.kts", "lib/b.RB", "README.md"])
+    assert "Kotlin (2 files), Ruby (1 file)" in message
+    assert "Python" not in message
+
+
+def test_the_list_of_languages_without_rules_matches_the_bundle():
+    rules = json.loads((BUNDLED_RULES_DIR / "rules.json").read_text())["rules"]
+    covered = {language for rule in rules for language in rule["languages"]}
+    assert not covered & {name.lower() for name in sast.LANGUAGES_WITHOUT_RULES.values()}
+
+
+def test_no_warning_when_every_language_has_rules(monkeypatch):
+    assert _scan_reporting(monkeypatch, ["a.py", "b.ts", "c.java", "Dockerfile"]) == []
+
+
+def test_no_language_warning_with_other_rules(monkeypatch, tmp_path):
+    assert _scan_reporting(monkeypatch, ["a.rb"], rules=str(tmp_path)) == []
+
+
+@needs_opengrep
+def test_opengrep_reports_the_files_of_languages_without_rules(tmp_path, monkeypatch):
+    warnings = []
+    monkeypatch.setattr(sast, "warning", warnings.append)
+    (tmp_path / "Main.kt").write_text("fun main() {}\n")
+    run_sast_tool(str(tmp_path))
+    assert len(warnings) == 1 and "Kotlin (1 file)" in warnings[0]
+
+
+@needs_opengrep
+def test_bundled_rules_cover_javascript(tmp_path):
+    (tmp_path / "app.ts").write_text(
+        "app.get('/ping', (req, res) => {\n  exec('ping ' + req.query.host)\n})\n"
+    )
+    results = run_sast_tool(str(tmp_path))
+    assert "gerion.javascript.injection.request-to-shell" in [r["check_id"] for r in results]
