@@ -15,7 +15,7 @@ work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
 tar -xzf "$tarball" -C "$work"
 src="$(find "$work" -mindepth 1 -maxdepth 1 -type d -name 'gerion-rules-*')"
-[ -f "$src/manifest.json" ] && [ -d "$src/rules" ] || { echo "not a gerion-rules bundle: $tarball" >&2; exit 1; }
+[ -f "$src/manifest.json" ] && [ -f "$src/rules.json" ] || { echo "not a gerion-rules bundle: $tarball" >&2; exit 1; }
 
 rm -rf "$dest"
 mkdir -p "$dest"

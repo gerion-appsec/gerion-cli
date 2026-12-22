@@ -15,6 +15,7 @@ from gerion_cli.core import (
     debug,
     error,
     get_metadata,
+    get_scan_root,
     info,
     panel,
     set_log_level,
@@ -118,12 +119,12 @@ def execute_tool(
 def build_results(
     scan_type: str,
     tool_output: Any,
-    tool_parser: Callable[[Any, dict[str, Any]], list[dict[str, Any]]],
+    tool_parser: Callable[[Any, dict[str, Any], str], list[dict[str, Any]]],
     metadata: dict[str, Any],
     code_path: str,
 ) -> dict[str, Any]:
     """Parse and enrich a scanner's raw output into {'metadata', 'findings'}."""
-    findings = tool_parser(tool_output, metadata)
+    findings = tool_parser(tool_output, metadata, get_scan_root(code_path))
 
     # Premium enrichment hook (entry_points)
     enrichers = _discover_enrichers()
@@ -221,7 +222,7 @@ def run_scan(
     scan_type: str,
     tool_name: str,
     tool_runner: Callable[..., Any],
-    tool_parser: Callable[[Any, dict[str, Any]], list[dict[str, Any]]],
+    tool_parser: Callable[[Any, dict[str, Any], str], list[dict[str, Any]]],
     code_path: str,
     api_url: str | None,
     client_id: str | None,

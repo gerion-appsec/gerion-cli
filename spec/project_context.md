@@ -46,7 +46,7 @@ variables must be exported by the shell or CI, not automatically loaded from `.e
 | Scanner | Version | Invocation / interpretation |
 |---------|---------|-----------------------------|
 | Gitleaks | 8.30.1 | `gitleaks dir PATH --exit-code 0 -f json -r REPORT` |
-| Opengrep | 1.33.1 | `opengrep scan --config <bundled gerion_cli/sast_rules/rules \| auto with --sast-rules registry \| path> --json --output REPORT --disable-version-check PATH` |
+| Opengrep | 1.33.1 | `opengrep scan --config <bundled gerion_cli/sast_rules/rules.json \| auto with --sast-rules registry \| path> --json --output REPORT --disable-version-check PATH`, plus `--experimental` (native engine) for the bundled rules only |
 | OSV-Scanner | 2.7.0 | `osv-scanner scan --no-resolve --format json --output-file REPORT -r PATH` |
 | KICS | 2.2.0 | `kics scan --path PATH --output-path DIR --output-name NAME --report-formats json --ignore-on-exit results --no-color --ci` |
 
@@ -126,12 +126,17 @@ A scan result is `{'metadata': {...}, 'findings': [...]}`. Finding fields includ
 component name/version/fix, CWE/CVE, lifecycle booleans and timestamps. Parsers
 normalize severities and redact secret values before output or delivery.
 
-Finding IDs retain the existing SHA-256 truncated to 12 hexadecimal characters,
-computed from concatenated scanner-specific fields. Changing concatenation or
-adding separators changes existing identities and can reset lifecycle/false-positive
-history. Secret-based IDs include raw secret material that is not persisted, so a
-future identity migration needs coordinated CLI/backend support (for example,
-legacy and new IDs in a transition). Do not change IDs as a local cleanup.
+Finding IDs are the first 12 hexadecimal characters of the SHA-256 of
+scanner-specific fields; the README lists them per scan. They must not depend on
+line numbers, on the working or install directory, or on the order of a scanner's
+report (KICS changes it from run to run). Secret IDs include the raw secret, which
+is never stored, so that a dismissal does not cover another secret.
+
+Changing an ID resets lifecycle and dismissals unless the finding also carries
+`previous_finding_id`, which the platform uses to rename what it stored. Today it
+holds the ID of 1.2. It can go, with `previous_check_id` and `previous_path` in
+`tools/sast.py`, once no customer upgrades from 1.2; any later change of identity
+must fill it with the ID of the version before.
 
 Metadata fields include repository name, branch, numeric build ID, code path,
 commit hash/author, CI platform, scan type and duration. Priority is Git/defaults,

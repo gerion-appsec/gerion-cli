@@ -1,5 +1,32 @@
 # Changelog
 
+## Unreleased
+
+**Before upgrading:** the Gerion platform must accept `previous_finding_id`. An older one ignores
+it: every SAST and IaC finding is closed and created again, and its dismissal is lost.
+
+### Findings keep their id
+
+- The id of a SAST or IaC finding no longer uses the line number, so moving code does not close the
+  finding and open another one without its dismissal. It uses the file, the rule and the matched
+  code (IaC: the place in the document). Rewriting the vulnerable line still changes it.
+- File paths are relative to the repository, whatever the directory the scan runs from. They were
+  relative to the current directory, so the same finding had several ids.
+- Each finding whose id changed carries `previous_finding_id`, the id that 1.2 gave it. The platform
+  renames what it stored and keeps history and dismissals. A finding whose line moved between the
+  last scan with 1.2 and the first one with this version cannot be matched and counts as new.
+- SAST titles are the rule id (`gerion.python.sqli.string-built-query`). They included the directory
+  where the CLI was installed. The ids of your own rules (`--sast-rules <path>`) no longer include
+  where the rules are.
+
+### Speed
+
+- SAST with the bundled rules takes 1 to 2 seconds on a small project instead of about 10:
+  gerion-rules 0.2.0 ships its 512 rules in one JSON file, and Opengrep runs its native engine
+  (`--experimental`). The registry and your own rules still use the default engine. To compare, run
+  the bundled file with it: `--sast-rules <install dir>/gerion_cli/sast_rules/rules.json`.
+- The rule `jsp-likely-xss` is gone: the native engine rejects its `join` mode.
+
 ## 1.2.0 — 2026-11-13
 
 ### SAST rules

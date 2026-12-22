@@ -1,8 +1,8 @@
 {
  "name": "gerion-rules",
- "version": "0.1.0",
- "built": "2026-11-13T16:23:59+00:00",
- "rules": 513,
+ "version": "0.2.0",
+ "built": "2026-12-22T12:05:06+00:00",
+ "rules": 512,
  "sources": [
   {
    "name": "gitlab",
@@ -20,7 +20,7 @@
    "name": "elttam",
    "repo": "https://github.com/elttam/semgrep-rules.git",
    "ref": "244268562cc92d33f54b8a60a187df5520f91b26",
-   "rules": 29
+   "rules": 28
   },
   {
    "name": "0xdea",
@@ -132,7 +132,6 @@
   "rules/imported/codevigilant/php/wordpress/xss/filtered_add_query_arg.yaml": "1d749738ed98eed9ac41bedd454ee5ea1e588c4550ebad20cca252ee283df080",
   "rules/imported/codevigilant/php/wordpress/xss/variables_substitutes.yaml": "9fa0171f4431987a158be68896aea12ebd28ab97c77c0c28c800a6af6e29bee2",
   "rules/imported/codevigilant/php/wordpress/xss/variables_substitutes_1.yaml": "ac1e3bfffd4ea7b6cdf2314f7413ee230c00fa4a84903adaba16e167cf017090",
-  "rules/imported/elttam/rules/generic/jsp-likely-xss.yaml": "0db45f7b4e4927a1edbc9de13f07810ca9b2a5dcd0aa27f92177f843255b1b70",
   "rules/imported/elttam/rules/go/lang/security/audit/executable-symlink.yaml": "1697f217fde5994eb820c926fecfd5f5d1db1bb53d1b053457b7ef517afa488f",
   "rules/imported/elttam/rules/go/lang/security/audit/sprintf-plain-string.yaml": "7ff3c273d5c0b77c273a19ab220b5b5139ca41e88993d73642db075c7fca4ca3",
   "rules/imported/elttam/rules/go/lang/security/audit/uintptr-nonatomic.yaml": "7b48be90b417bd0965cdf1f8531cc790a6b078bd00fb37554b026203e66eb3d3",

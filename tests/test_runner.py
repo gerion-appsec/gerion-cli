@@ -188,7 +188,7 @@ def _ok_runner(code_path, timeout):
     return [{"id": "x"}]
 
 
-def _parser(output, metadata):
+def _parser(output, metadata, root):
     return [{"finding_id": item["id"], "scan_type": metadata["scan_type"], "severity": "HIGH"} for item in output]
 
 
