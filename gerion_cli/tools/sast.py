@@ -1,5 +1,6 @@
 import json
 import os
+from collections import Counter
 from enum import StrEnum
 from functools import cache
 from pathlib import Path
@@ -10,6 +11,13 @@ from gerion_cli.tools._runner import ToolError, path_arg, run_tool
 
 BUNDLED_RULES_DIR = Path(__file__).resolve().parent.parent / "sast_rules"
 BUNDLED_RULES_FILE = BUNDLED_RULES_DIR / "rules.json"
+
+# Languages the bundled rules do not cover, by file extension. When gerion-rules adds one, remove it here
+LANGUAGES_WITHOUT_RULES = {
+    ".kt": "Kotlin", ".kts": "Kotlin", ".rb": "Ruby", ".erb": "Ruby", ".swift": "Swift", ".rs": "Rust",
+    ".dart": "Dart", ".ex": "Elixir", ".exs": "Elixir", ".lua": "Lua", ".sol": "Solidity", ".clj": "Clojure",
+    ".m": "Objective-C", ".vb": "Visual Basic", ".pl": "Perl", ".groovy": "Groovy",
+}
 
 
 class SastRules(StrEnum):
@@ -96,6 +104,15 @@ def _name_custom_rules(results: list[dict[str, Any]], rules_path: str) -> None:
             item["check_id"] = item["check_id"].removeprefix(prefix + ".")
 
 
+def _warn_languages_without_rules(scanned: list[str]) -> None:
+    """Say which code was not analysed: without rules, no findings does not mean no problems."""
+    suffixes = (os.path.splitext(path)[1].lower() for path in scanned)
+    files = Counter(LANGUAGES_WITHOUT_RULES[suffix] for suffix in suffixes if suffix in LANGUAGES_WITHOUT_RULES)
+    if files:
+        languages = ", ".join(f"{name} ({n} file{'s' if n > 1 else ''})" for name, n in files.most_common())
+        warning(f"SAST has no rules for {languages}: that code was not analysed.")
+
+
 def run_sast_tool(code_path: str, timeout: int = 180, rules: str | None = None) -> list[dict[str, Any]]:
     """
     Run SAST scan using Opengrep.
@@ -127,6 +144,7 @@ def run_sast_tool(code_path: str, timeout: int = 180, rules: str | None = None) 
     results = data.get('results') or []
     if config == str(BUNDLED_RULES_FILE):
         _name_bundled_rules(results, code_path)
+        _warn_languages_without_rules((data.get("paths") or {}).get("scanned") or [])
     elif config != "auto":
         _name_custom_rules(results, config)
     return results

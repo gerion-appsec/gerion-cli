@@ -19,6 +19,17 @@ it: every SAST and IaC finding is closed and created again, and its dismissal is
   where the CLI was installed. The ids of your own rules (`--sast-rules <path>`) no longer include
   where the rules are.
 
+### SAST for JavaScript and TypeScript
+
+- gerion-rules 0.3.0 adds 23 rules, most of them for JavaScript and TypeScript: command, SQL, code
+  and NoSQL injection, SSRF, XSS in Express, the browser and templates (EJS, Pug, Handlebars, Vue),
+  unsafe deserialization, XXE, session cookies, TLS, JWT, CORS and weak cryptography. Another finds
+  script injection in GitHub Actions. **A project can report new HIGH findings**, which matters if
+  the pipeline uses `--fail-on high`.
+- The rule `property-name-from-input` is gone: it reported any copy of properties in a loop.
+- The scan warns when the project has code in a language without rules, such as Kotlin or Ruby.
+  Before, it looked like code without problems.
+
 ### Speed
 
 - SAST takes about 1 second on a small project instead of 10: gerion-rules 0.2.0 ships its 512 rules
