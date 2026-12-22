@@ -123,7 +123,11 @@ By default Opengrep runs with the rules bundled in the CLI (`gerion_cli/sast_rul
 gerion-rules release): Gerion's own rules plus rules
 imported from GitLab, OpenCTEM, elttam, 0xdea and CodeVigilant, all under MIT or Apache-2.0
 (attribution in `gerion_cli/sast_rules/NOTICE`). They need no network access. The log names
-the version in use (`SAST rules: gerion-rules 0.2.0 (512 rules, bundled)`).
+the version in use (`SAST rules: gerion-rules 0.3.0 (535 rules, bundled)`).
+
+They cover Python, Java, JavaScript, TypeScript, Go, C#, PHP (mainly WordPress), Scala, C and C++.
+If the project has code in a language without rules, such as Kotlin or Ruby, the scan warns
+that it was not analysed.
 
 `--sast-rules registry` uses the Semgrep Registry instead (`opengrep --config auto`), as the CLI
 did up to 1.1.x. Those rules are licensed under the Semgrep Rules License v1.0, which allows use

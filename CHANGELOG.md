@@ -13,7 +13,9 @@
 - **If you upload results,** update the platform first: one that does not accept CBOMs makes
   `scan-all` exit with code 4.
 
-## Unreleased
+## 2.0.0 — 2026-12-22
+
+Includes 1.2.0, which was not published: coming from 1.1, read that section too.
 
 **Before upgrading:** the Gerion platform must accept `previous_finding_id`. An older one ignores
 it: every SAST and IaC finding is closed and created again, and its dismissal is lost.
@@ -32,6 +34,17 @@ it: every SAST and IaC finding is closed and created again, and its dismissal is
   where the CLI was installed. The ids of your own rules (`--sast-rules <path>`) no longer include
   where the rules are.
 
+### SAST for JavaScript and TypeScript
+
+- gerion-rules 0.3.0 adds 23 rules, most of them for JavaScript and TypeScript: command, SQL, code
+  and NoSQL injection, SSRF, XSS in Express, the browser and templates (EJS, Pug, Handlebars, Vue),
+  unsafe deserialization, XXE, session cookies, TLS, JWT, CORS and weak cryptography. Another finds
+  script injection in GitHub Actions. **A project can report new HIGH findings**, which matters if
+  the pipeline uses `--fail-on high`.
+- The rule `property-name-from-input` is gone: it reported any copy of properties in a loop.
+- The scan warns when the project has code in a language without rules, such as Kotlin or Ruby.
+  Before, it looked like code without problems.
+
 ### Speed
 
 - SAST takes about 1 second on a small project instead of 10: gerion-rules 0.2.0 ships its 512 rules
@@ -43,7 +56,7 @@ it: every SAST and IaC finding is closed and created again, and its dismissal is
 - Opengrep 2.2.0, KICS 2.2.3 and OSV-Scanner 2.7.1. Run `make install` again if you do not use the
   container: Opengrep 1.x still works, but it is slower.
 
-## 1.2.0 — 2026-11-13
+## 1.2.0 — 2026-11-13 (not published)
 
 ### SAST rules
 
