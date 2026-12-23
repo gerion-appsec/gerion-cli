@@ -18,7 +18,7 @@
 - **If you upload results,** update the platform first: one that does not accept CBOMs makes
   `scan-all` exit with code 4.
 
-## 2.0.1 — unreleased
+## 2.0.1 — 2026-12-23
 
 ### Fixed
 
