@@ -5,7 +5,7 @@
 - Each SCA finding says in `dependency_groups` whether the dependency is only used to develop or test, for npm,
   Composer, Pipenv, Maven and Poetry 2. With the other manifests it is `null`: not known.
 
-## 2.1.0 — unreleased
+## 2.1.0 — 2026-12-23
 
 ### Cryptographic inventory
 
