@@ -1,8 +1,8 @@
 {
  "name": "gerion-rules",
- "version": "0.3.0",
- "built": "2026-12-22T19:54:18+00:00",
- "rules": 535,
+ "version": "0.3.1",
+ "built": "2026-12-22T22:21:04+00:00",
+ "rules": 533,
  "sources": [
   {
    "name": "gitlab",
@@ -14,7 +14,7 @@
    "name": "openctem",
    "repo": "https://github.com/openctemio/sast-rules.git",
    "ref": "9077d3549dbd4aefa693ed96c3607f69ed054f9e",
-   "rules": 40
+   "rules": 38
   },
   {
    "name": "elttam",
@@ -50,9 +50,9 @@
   "rules/gerion/javascript/unsafe-parsing.yml": "45912860d57f7f43db55ee24db03560df03f4aa3abd01e8a96b90ce7247ff8f4",
   "rules/gerion/javascript/weak-crypto.yml": "3ffe0dd3e46d54bd2db5aaeee95c4090778afc500358e992c48872892d9f5b42",
   "rules/gerion/python/sqli-request-to-execute.yml": "28696501fa045b78d6fb9a85aad63c66c22316070331e8b2666cc1648d69c0d4",
-  "rules/gerion/python/sqli-string-built-query.yml": "a6b777bc50b505a8b72aa8e48fb7361259169446d04787fbfbbc1c55c0165915",
+  "rules/gerion/python/sqli-string-built-query.yml": "a149139e472cb30b419a4662e05bb45878346101e7e921e6b23d1fcbecdf292c",
   "rules/gerion/yaml/github-actions-script-injection.yml": "af1fad7658c1069ece73901a5e4c866920d37f0ab9b362c4ef3f8729b42c6ce1",
-  "rules/gerion/yaml/github-actions-unpinned-action.yml": "3fa8caa5e3dc2b9cdf56962c2d0c456ed8bb573f42f38a131f9674258b99c058",
+  "rules/gerion/yaml/github-actions-unpinned-action.yml": "47d85c8a362c8ff5b4dc2d0f4ce8d68096fe874775d181c6d5dfae189b890800",
   "rules/gerion/yaml/spring-actuator-all-endpoints.yml": "af9baa594d537dd52060c7422c6d5ff7fb33bbd01aed5605341371379045be6e",
   "rules/imported/0xdea/rules/c/argv-envp-access.yaml": "2bf16ed7fcca57a1c0e1b82df50ff0af53de704308e4e54e87c7d2581b31118e",
   "rules/imported/0xdea/rules/c/command-injection.yaml": "2ac421c6e2f13e62ebcff173c0ee4483e64a8307f52b0508c41ab8db045683ab",
@@ -468,9 +468,7 @@
   "rules/imported/openctem/rules/openctem/python/jwt-hardcoded-secret.yaml": "9c31baac9899ccc1834e738bf9d6ae8c8cef5983a2e3d4b7b240fec8d1cf7098",
   "rules/imported/openctem/rules/openctem/python/path-join-request.yaml": "cfd47655ba0a365a0b3df29218ae7be922a237e42056b0f7724b4a6229210fb0",
   "rules/imported/openctem/rules/openctem/python/request-data-written-to-file.yaml": "5e7634adb8eaaef73f4ae8e6838047ad7b39136d42060270961f909f49c447b4",
-  "rules/imported/openctem/rules/openctem/python/sqli-string-built.yaml": "985c9f44822c9eb8d0fce9d7213e41a6791de871e5756c3708482933d8d6239a",
   "rules/imported/openctem/rules/openctem/python/template-string-built.yaml": "e6ed2d1b3d5a86ca4ed71fbde03ea4c347c0a53e55613e3065b6030d8c95954a",
-  "rules/imported/openctem/rules/openctem/yaml/github-actions-script-injection.yaml": "20a32113c0877b87b35897bc786fc40bade0b81100fc280085494dc84683d8fa",
-  "rules/imported/openctem/rules/openctem/yaml/github-actions-unpinned-action.yaml": "bf8befe6afe80b1f4bdd35861c459e23535b022ca0f4c6e2177d900f9b4ebc59"
+  "rules/imported/openctem/rules/openctem/yaml/github-actions-script-injection.yaml": "20a32113c0877b87b35897bc786fc40bade0b81100fc280085494dc84683d8fa"
  }
 }
