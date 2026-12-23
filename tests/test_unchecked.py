@@ -84,7 +84,8 @@ def test_the_warnings(tmp_path, capsys):
         {"source": source, "packages": [{"package": {"name": "django", "version": ""}},
                                         {"package": {"name": "rack", "version": "1.0"}},
                                         {"package": {"name": "from-git", "version": "", "commit": "abc"}}]},
-        {"source": {"path": str(tmp_path / "uv.lock")}, "packages": [{"package": {"name": "itself", "version": ""}}]},
+        *({"source": {"path": str(tmp_path / lockfile)}, "packages": [{"package": {"name": "itself", "version": ""}}]}
+          for lockfile in ("uv.lock", "packages.lock.json")),
     ])
     output = "".join(capsys.readouterr())
     said = " ".join(output.split())

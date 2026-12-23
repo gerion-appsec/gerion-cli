@@ -98,6 +98,7 @@ _MANIFESTS = {
     "build.gradle.kts": _GRADLE,
 }
 _LOCKFILES = {os.path.basename(lockfile) for manifest in _MANIFESTS.values() for lockfile in manifest.lockfiles}
+_LOCKFILES.add("packages.lock.json")  # NuGet: it is also optional, as the scanner reads the .csproj
 
 
 def _read(path: str) -> str:
@@ -156,7 +157,7 @@ def _without_version(results: Iterable[dict[str, Any]]) -> dict[str, list[str]]:
     for result in results:
         path = result.get("source", {}).get("path", "")
         if os.path.basename(path) in _LOCKFILES:
-            continue  # There, what has no version is the project itself
+            continue  # There, what has no version is a project of the repository
         for wrapper in result.get("packages") or []:
             package = wrapper.get("package", {})
             if not package.get("version") and not package.get("commit"):
