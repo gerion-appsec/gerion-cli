@@ -13,6 +13,14 @@
 - A repository with one of those ignore files is scanned twice with that scanner, and secrets always are. If the second
   scan fails, the CLI warns and gives the result of the first.
 
+## 2.2.1 — 2026-12-23
+
+- The bundled SAST rules are gerion-rules 0.5.0, without 37 PHP and WordPress rules. 33 of them say that they come from
+  the VIP Coding Standards, which are GPL-2.0-or-later, and the CLI only ships MIT and Apache-2.0 rules. The other 4
+  are in the same file as one of them.
+- What only those rules found is no longer reported: any use of `exec()` or `unlink()`, `include` with a variable path,
+  the restrictions of WordPress VIP and others. **If you upload results,** the platform takes those findings as fixed.
+
 ## 2.2.0 — 2026-12-23
 
 - SAST findings have a readable title and a fix instead of the id of their rule and "Review code logic".
