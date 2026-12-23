@@ -10,6 +10,11 @@
   `ignored: "example"` and do not count either. A value is never judged by how it looks: "test" can be a real password.
 - **If a script counts the findings of the JSON output,** leave out those with `ignored`.
 - **If you upload results,** update the platform first: an older one shows the hidden findings as any other.
+- **The CLI says which dependencies it could not check.** Before, a `package.json`, `pyproject.toml`, `Cargo.toml`,
+  `Gemfile`, `composer.json`, `Pipfile` or `build.gradle` without its lockfile gave no findings and no warning, and so
+  did a dependency without an exact version, such as `django>=3.2,<4`.
+- If the version of a vulnerable dependency is not one, such as `LATEST` or `[13.0.1,)`, the title says
+  "version not checked". Its severity does not change and it counts.
 - A repository with one of those ignore files is scanned twice with that scanner, and secrets always are. If the second
   scan fails, the CLI warns and gives the result of the first.
 

@@ -10,6 +10,8 @@ from functools import cmp_to_key, lru_cache
 
 from packaging.version import InvalidVersion, Version
 
+from gerion_cli.tools.unchecked import is_version
+
 secrets_severity = 'HIGH'
 
 # Premium features are now handled via entry_points (FindingEnricher).
@@ -472,7 +474,9 @@ def parse_sca_tool_output(output, metadata, root=None):
                 continue
 
             n_vulns = len(cve_list)
-            title = f"{pkg_name} {pkg_version} — {n_vulns} {'vulnerability' if n_vulns == 1 else 'vulnerabilities'}"
+            noun = 'vulnerability' if n_vulns == 1 else 'vulnerabilities'
+            exact = is_version(pkg_version)
+            title = f"{pkg_name} {pkg_version} — {n_vulns} {noun if exact else f'possible {noun}, version not checked'}"
 
             vuln_descriptions_sorted = sorted(
                 vuln_descriptions,
@@ -492,6 +496,12 @@ def parse_sca_tool_output(output, metadata, root=None):
                     mitigation_text = f"Upgrade {pkg_name} to >= {component_fix} (Current: {pkg_version}). Fixes all {n_vulns} vulnerabilities."
             else:
                 mitigation_text = f"Update {pkg_name} to a non-vulnerable version. No known fix available for {n_vulns} vulnerabilities."
+
+            if not exact:
+                mitigation_text = (
+                    f"Check which version of {pkg_name} is installed: '{pkg_version}' is not an exact version, "
+                    f"so these vulnerabilities may not affect it. {mitigation_text}"
+                )
 
             template = generate_finding_template(metadata)
             result = {

@@ -47,7 +47,7 @@ variables must be exported by the shell or CI, not automatically loaded from `.e
 |---------|---------|-----------------------------|
 | Gitleaks | 8.30.1 | `gitleaks dir PATH --exit-code 0 -f json -r REPORT` |
 | Opengrep | 2.2.0 | `opengrep scan --config <bundled gerion_cli/sast_rules/rules.json \| auto with --sast-rules registry \| path> --json --output REPORT PATH` |
-| OSV-Scanner | 2.7.1 | `osv-scanner scan --no-resolve --format json --output-file REPORT -r PATH` |
+| OSV-Scanner | 2.7.1 | `osv-scanner scan --no-resolve --all-packages --format json --output-file REPORT -r PATH` |
 | KICS | 2.2.3 | `kics scan --path PATH --output-path DIR --output-name NAME --report-formats json --ignore-on-exit results --no-color --ci` |
 | gerion-cbom | 0.9.0 | `gerion-cbom scan PATH -q -o REPORT`, then `gerion-cbom check REPORT -p nist-ir-8547 -f json -o VERDICTS` |
 
