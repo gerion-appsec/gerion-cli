@@ -36,6 +36,7 @@ def generate_finding_template(metadata):
         'component_name': None,
         'component_version': None,
         'component_fix': None,
+        'dependency_groups': None,
         'active': True,
         'mitigated': False,
         'false_positive': False,
@@ -342,6 +343,37 @@ def _dedup_vuln_details(vuln_details: list) -> list:
     return [{k: v for k, v in entry.items() if k != '_rank'} for entry in sorted_entries]
 
 
+# Manifests where OSV-Scanner names the group of every dependency that is not of production
+_MANIFESTS_WITH_GROUPS = ("package-lock.json", "npm-shrinkwrap.json", "composer.lock", "Pipfile.lock", "pom.xml")
+
+
+def _tells_groups(manifest: str) -> bool:
+    """Whether a dependency without groups in this manifest is of production, and not just unknown."""
+    if os.path.basename(manifest) != "poetry.lock":
+        return os.path.basename(manifest) in _MANIFESTS_WITH_GROUPS
+    try:
+        with open(manifest, encoding="utf-8") as lock:  # Poetry writes them since 2.0
+            return any(line.startswith("groups = ") for line in lock)
+    except (OSError, UnicodeDecodeError):
+        return False
+
+
+def _dependency_groups(packages, manifest: str) -> dict[tuple[str | None, str | None], list[str] | None]:
+    """
+    The groups of each (name, version) of a manifest: [] for production, None if it does not tell.
+    A package that is there twice is of production if one of the two is.
+    """
+    unknown = [] if _tells_groups(manifest) else None
+    groups: dict[tuple[str | None, str | None], list[str] | None] = {}
+    for wrapper in packages:
+        package = wrapper.get('package', {})
+        key = (package.get('name'), package.get('version'))
+        own = wrapper.get('dependency_groups') or unknown
+        known = groups.get(key, own)
+        groups[key] = sorted({*known, *own}) if known and own else unknown
+    return groups
+
+
 def parse_sca_tool_output(output, metadata, root=None):
     """
     Parses the output of OSV-Scanner, grouped by package. Each finding represents
@@ -362,6 +394,7 @@ def parse_sca_tool_output(output, metadata, root=None):
                 previous_path = rel
         source_path = repository_path(reported_path, root) if root else previous_path
 
+        dependency_groups = _dependency_groups(result_item.get('packages', []), reported_path)
         for pkg_wrapper in result_item.get('packages', []):
             pkg = pkg_wrapper.get('package', {})
             pkg_name = pkg.get('name', 'unknown')
@@ -470,6 +503,7 @@ def parse_sca_tool_output(output, metadata, root=None):
                 'component_name': pkg_name,
                 'component_version': pkg_version,
                 'component_fix': component_fix,
+                'dependency_groups': dependency_groups[pkg.get('name'), pkg.get('version')],
                 'cwe': sorted(cwe_set),
                 'cve': cve_list,
                 'vuln_details': _dedup_vuln_details(vuln_details),
@@ -537,9 +571,10 @@ def parse_sast_tool_output(output, metadata, root=None):
             template = generate_finding_template(metadata)
             result = {
                 **ids,
-                'title': f"{rule_id}",
+                'title': item.get('title') or rule_id,
+                'rule_id': rule_id,
                 'description': message,
-                'mitigation': f"Fix suggested: {fix}" if fix else "Review code logic.",
+                'mitigation': f"Fix suggested: {fix}" if fix else item.get('mitigation') or "Follow the advice in the description.",
                 'severity': severity,
                 'security_scope': 'Code',
                 'scan_type': 'SAST',

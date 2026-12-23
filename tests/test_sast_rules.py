@@ -88,6 +88,20 @@ def test_scan_all_passes_the_rules_option_to_sast_only(monkeypatch):
     assert seen["SCA"] == seen["Secrets"] == seen["IaC"] == {}
 
 
+def test_every_bundled_rule_has_a_title_and_a_fix():
+    rules = json.loads(sast.BUNDLED_RULES_FILE.read_text())["rules"]
+    assert [r["id"] for r in rules if not (r["metadata"]["gerion"].get("title") and r["metadata"]["gerion"].get("fix"))] == []
+
+
+def test_a_rule_without_a_title_is_called_by_its_id(mock_metadata):
+    [finding] = parse_sast_tool_output(
+        [{"check_id": "acme.no-eval", "path": "a.py", "start": {"line": 1}, "extra": {"severity": "ERROR", "message": "m"}}],
+        mock_metadata,
+    )
+    assert finding["title"] == finding["rule_id"] == "acme.no-eval"
+    assert finding["mitigation"] == "Follow the advice in the description."
+
+
 def test_cvss_style_severities_keep_their_level(mock_metadata):
     findings = parse_sast_tool_output(
         [{"check_id": f"r.{s}", "path": "a.py", "start": {"line": i}, "extra": {"severity": s, "message": "m"}}
@@ -98,11 +112,15 @@ def test_cvss_style_severities_keep_their_level(mock_metadata):
 
 
 @needs_opengrep
-def test_bundled_rules_run_offline_with_opengrep(tmp_path):
+def test_bundled_rules_run_offline_with_opengrep(tmp_path, mock_metadata):
     app_file = tmp_path / "app.py"
     app_file.write_text('def view(cursor, name):\n    cursor.execute("SELECT * FROM t WHERE n = \'%s\'" % name)\n')
     results = run_sast_tool(str(tmp_path))
     assert "gerion.python.sqli.string-built-query" in [r["check_id"] for r in results]
+    [finding] = [f for f in parse_sast_tool_output(results, mock_metadata)
+                 if f["rule_id"] == "gerion.python.sqli.string-built-query"]
+    assert finding["title"] == "SQL query built from strings"
+    assert finding["mitigation"].startswith("Pass the values as query parameters.")
 
 
 @needs_opengrep

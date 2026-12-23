@@ -111,7 +111,7 @@ def test_parse_sast_opengrep(load_fixture, mock_metadata):
     f = findings[0]
 
     assert f["scan_type"] == "SAST"
-    assert f["rule_id"] is not None if "rule_id" in f else f["title"] is not None
+    assert f["title"] == f["rule_id"] == data["results"][0]["check_id"]
     assert f["severity"] in ["CRITICAL", "HIGH", "MEDIUM", "LOW"]
     assert f["file_path"].endswith("docker-compose.yml")
 

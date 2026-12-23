@@ -117,13 +117,19 @@ Each scan command accepts the same core set of options:
 
 The IaC scan additionally accepts `--queries-path` to specify a custom KICS queries directory.
 
+### Code that SAST leaves out
+
+Opengrep does not scan `test/`, `tests/`, `node_modules/`, `vendor/`, `build/`, `dist/`, `.venv/`, `.tox/`
+or `*.min.js`, nor what git ignores. A `.semgrepignore` file in the project, with the syntax of
+`.gitignore`, **replaces** that list. The other scanners do scan the tests.
+
 ### SAST rules
 
 By default Opengrep runs with the rules bundled in the CLI (`gerion_cli/sast_rules/`, a
 gerion-rules release): Gerion's own rules plus rules
 imported from GitLab, OpenCTEM, elttam, 0xdea and CodeVigilant, all under MIT or Apache-2.0
 (attribution in `gerion_cli/sast_rules/NOTICE`). They need no network access. The log names
-the version in use (`SAST rules: gerion-rules 0.3.1 (533 rules, bundled)`).
+the version in use (`SAST rules: gerion-rules 0.4.0 (533 rules, bundled)`).
 
 They cover Python, Java, JavaScript, TypeScript, Go, C#, PHP (mainly WordPress), Scala, C and C++.
 If the project has code in a language without rules, such as Kotlin or Ruby, the scan warns
