@@ -24,6 +24,7 @@ def findings_table(findings: list[dict], scan_type: str = "Security"):
         findings: List of finding dictionaries
         scan_type: Type of scan (e.g., "Secrets", "SCA")
     """
+    findings = [finding for finding in findings if not finding.get('ignored')]
     if not findings:
         success("No security findings detected")
         return
