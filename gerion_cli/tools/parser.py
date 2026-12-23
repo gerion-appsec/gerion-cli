@@ -37,6 +37,8 @@ def generate_finding_template(metadata):
         'component_version': None,
         'component_fix': None,
         'dependency_groups': None,
+        # Why it does not count: 'suppressed' in the repository, or 'example'. None is that it does
+        'ignored': None,
         'active': True,
         'mitigated': False,
         'false_positive': False,
@@ -87,7 +89,7 @@ def finding_ids(strings: list[str], previous: list[str]) -> dict:
     return {'finding_id': finding_id, 'previous_finding_id': None if previous_id == finding_id else previous_id}
 
 
-_SUPPRESSION_COMMENT = re.compile(r'(#|//|/\*|<!--|--)\s*nosem(grep)?\b.*$', re.MULTILINE)
+_SUPPRESSION_COMMENT = re.compile(r'(#|//|/\*|<!--|--)\s*(nosem(grep)?|noopengrep)\b.*$', re.MULTILINE)
 
 
 def _code_fingerprint(code: str) -> str:
@@ -271,6 +273,7 @@ def parse_secrets_tool_output(output, metadata, root=None):
                 'file_path': file_path,
                 'line_number': start_line,
                 'cwe': ['CWE-798'],
+                'ignored': f.get('ignored'),
             }
             final_finding = {**template, **result}
             results.append(final_finding)
@@ -507,6 +510,7 @@ def parse_sca_tool_output(output, metadata, root=None):
                 'cwe': sorted(cwe_set),
                 'cve': cve_list,
                 'vuln_details': _dedup_vuln_details(vuln_details),
+                'ignored': result_item.get('ignored'),
             }
 
             final_finding = {**template, **result}
@@ -530,8 +534,9 @@ def parse_sast_tool_output(output, metadata, root=None):
 
     # Repeated code is told apart by its order in the file, and one match per line is kept:
     # neither may depend on the order of the report
+    # The ones that the repository hides go last, so that they do not change the ids of the others
     for item in sorted(output, key=lambda item: (
-        item.get('path', ''), item.get('start', {}).get('line', 0), item.get('extra', {}).get('lines', '')
+        'ignored' in item, item.get('path', ''), item.get('start', {}).get('line', 0), item.get('extra', {}).get('lines', '')
     )):
         # Opengrep specific fields
         rule_id = item.get('check_id', 'unknown')
@@ -584,7 +589,8 @@ def parse_sast_tool_output(output, metadata, root=None):
                 'component_version': None,
                 'component_fix': None,
                 'cwe': cwe_list,
-                'cve': None
+                'cve': None,
+                'ignored': item.get('ignored'),
             }
 
             final_finding = {**template, **result}
@@ -638,7 +644,7 @@ def parse_iac_tool_output(output, metadata, root=None):
         # Iterate over files where this query matched
         # Same reason as in parse_sast_tool_output: KICS changes the order from run to run
         for f in sorted(query.get('files', []), key=lambda f: (
-            f.get('file_name', ''), f.get('line', 0), f.get('search_key', ''), f.get('search_value', '')
+            'ignored' in f, f.get('file_name', ''), f.get('line', 0), f.get('search_key', ''), f.get('search_value', '')
         )):
             reported_path = f.get('file_name', 'unknown')
             file_path = repository_path(reported_path, root)
@@ -671,7 +677,8 @@ def parse_iac_tool_output(output, metadata, root=None):
                     'component_version': None,
                     'component_fix': None,
                     'cwe': None, # KICS usually doesn't provide CWE in JSON output directly easily mapping
-                    'cve': None
+                    'cve': None,
+                    'ignored': f.get('ignored'),
                 }
 
                 results.append({**template, **result})

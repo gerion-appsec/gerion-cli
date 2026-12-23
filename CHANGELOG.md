@@ -1,5 +1,18 @@
 # Changelog
 
+## Unreleased
+
+- **What the repository hides is reported.** A comment (`gitleaks:allow`, `nosem`, `kics-scan ignore`) or an ignore
+  file (`.gitleaks.toml`, `.gitleaksignore`, `.semgrepignore`, `osv-scanner.toml`, `kics.config`) no longer makes a
+  finding disappear, which the platform took as a repair. The CLI says how many there are and in which files, and
+  sends them with `ignored: "suppressed"`. They do not count for `--fail-on`, nor appear in the table, Markdown or SARIF.
+- Matches that cannot be a secret, the checksum of a file or a value or key cut with dots, are marked
+  `ignored: "example"` and do not count either. A value is never judged by how it looks: "test" can be a real password.
+- **If a script counts the findings of the JSON output,** leave out those with `ignored`.
+- **If you upload results,** update the platform first: an older one shows the hidden findings as any other.
+- A repository with one of those ignore files is scanned twice with that scanner, and secrets always are. If the second
+  scan fails, the CLI warns and gives the result of the first.
+
 ## 2.2.0 — 2026-12-23
 
 - SAST findings have a readable title and a fix instead of the id of their rule and "Review code logic".
