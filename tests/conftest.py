@@ -1,5 +1,6 @@
 import json
 import os
+import sys
 from pathlib import Path
 
 import pytest
@@ -13,6 +14,14 @@ for _name in ("GITHUB_ACTIONS", "FORCE_COLOR", "PY_COLORS", "CLICOLOR_FORCE"):
     os.environ.pop(_name, None)
 os.environ["NO_COLOR"] = "1"
 os.environ["TERM"] = "dumb"
+
+import gerion_cli.main  # noqa: E402, F401
+
+
+@pytest.fixture(autouse=True)
+def without_cbom_tool(monkeypatch):
+    """scan-all runs gerion-cbom only if it is installed: do not depend on the host."""
+    monkeypatch.setattr(sys.modules["gerion_cli.commands.scan_all"], "cbom_tool_installed", lambda: False)
 
 
 @pytest.fixture

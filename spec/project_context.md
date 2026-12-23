@@ -2,7 +2,7 @@
 
 ## Identity and boundaries
 
-**Project:** Gerion CLI 2.0.1 (see `pyproject.toml`).
+**Project:** Gerion CLI 2.1.0 (see `pyproject.toml`).
 **Runtime:** Python 3.12+; container Python 3.13.
 **Purpose:** Orchestrate SAST, SCA, Secrets and IaC scanners, normalize findings,
 collect repository/CI metadata, render output and submit scans to the API Gateway.
@@ -49,7 +49,9 @@ variables must be exported by the shell or CI, not automatically loaded from `.e
 | Opengrep | 2.2.0 | `opengrep scan --config <bundled gerion_cli/sast_rules/rules.json \| auto with --sast-rules registry \| path> --json --output REPORT PATH` |
 | OSV-Scanner | 2.7.1 | `osv-scanner scan --no-resolve --format json --output-file REPORT -r PATH` |
 | KICS | 2.2.3 | `kics scan --path PATH --output-path DIR --output-name NAME --report-formats json --ignore-on-exit results --no-color --ci` |
+| gerion-cbom | 0.9.0 | `gerion-cbom scan PATH -q -o REPORT`, then `gerion-cbom check REPORT -p nist-ir-8547 -f json -o VERDICTS` |
 
+`gerion-cbom check` exits 4 when the policy denies an asset: it is a completed scan.
 OSV exits 0/1 for a completed scan; 128 means no package sources and produces an
 empty successful scan. Other scanner errors, missing binaries, timeouts and
 missing/invalid reports raise `ToolError`. KICS uses an explicit `--queries-path`
@@ -68,10 +70,12 @@ The CLI timeout bounds scanner execution; it is not a scanner rule timeout.
 | `gerion_cli/main.py` | Typer app, version callback, SIGTERM handling |
 | `commands/base.py` | Execute, normalize/enrich, dispatch, severity gate and final status |
 | `commands/*_scan.py` | Thin wrappers for each scanner |
+| `commands/cbom_scan.py` | Cryptographic inventory: coverage warnings and delivery, also for `scan-all` |
 | `commands/scan_all.py` | Parallel/sequential orchestration and aggregate output |
 | `commands/report.py` | Fetch findings and render text, JSON, Markdown or PDF |
 | `tools/_runner.py` | Shared subprocess lifecycle and `ToolError` |
 | `tools/{secrets,sca,iac,sast}.py` | Scanner command construction/report shape checks |
+| `tools/cbom.py` | gerion-cbom: document, policy report and their translation to Gerion's model |
 | `tools/parser.py` | Normalization, redaction, finding templates/IDs |
 | `core/{config,types,logging,metadata}.py` | Configuration, enums, secrets, Rich logs, Git/CI context |
 | `api/{auth,client,http}.py` | M2M login, token reuse, delivery, URL/TLS settings |
@@ -97,7 +101,8 @@ runs sequentially with `--sequential`. Metadata is collected once. Parsing,
 enrichment and output follow fixed order: Secrets, SCA, IaC, SAST. Each completed
 scan retains its duration; aggregate duration is total wall-clock time. Every
 scanner is attempted despite other failures. Partial results are emitted and the
-summary identifies missing scans and failed uploads. Aggregate file/stdout output
+summary identifies missing scans and failed uploads. The CBOM runs with them but
+apart: no parser, enrichers or severity gate, and it is skipped if not installed. Aggregate file/stdout output
 suppresses per-scan dispatch; API mode submits each completed scan separately.
 
 ## Scan exit-code contract
@@ -159,7 +164,8 @@ uses `GITHUB_ACTIONS`; GitHub overrides use `GITHUB_SERVER_URL`).
 
 M2M login: `POST /api/v1/auth/m2m/authenticate`. Submission:
 `POST /api/v1/findings` with `findings_data.scan_metadata` and
-`findings_data.findings`. Tokens are cached per API URL/client ID for a run;
+`findings_data.findings`. The CBOM goes to `POST /api/v1/cbom` with `scan_metadata`,
+`inventory` (Gerion's model, from `parse_cbom_tool_output`) and `document` (without `additionalContext`). Tokens are cached per API URL/client ID for a run;
 a rejected token (401) is refreshed and retried once. HTTP timeout is 60 seconds,
 connect timeout 10 seconds. HTTPS uses verified certificates; `GERION_CA_BUNDLE`
 accepts a CA file or hashed certificate directory. Plain HTTP to a non-loopback

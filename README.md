@@ -16,6 +16,9 @@ A unified command-line interface for running security scans on codebases. Gerion
 | SCA | [OSV-Scanner](https://github.com/google/osv-scanner) | 2.7.1 | Vulnerable dependencies (CVEs) |
 | IaC | [KICS](https://github.com/Checkmarx/kics) | 2.2.3 | Infrastructure as Code misconfigurations |
 | Secrets | [Gitleaks](https://github.com/gitleaks/gitleaks) | 8.30.1 | Hardcoded secrets and credentials |
+| CBOM | [gerion-cbom](https://github.com/gerion-appsec/gerion-cbom) | 0.9.0 | The cryptography that the code uses, and which of it is weak or quantum-vulnerable |
+
+The first four produce findings. CBOM produces an [inventory](#cryptographic-inventory).
 
 ---
 
@@ -49,6 +52,7 @@ make gitleaks             # Install Gitleaks only
 make opengrep             # Install Opengrep only
 make osv-scanner          # Install OSV-Scanner only
 make kics                 # Install KICS only
+make gerion-cbom         # Install gerion-cbom only
 
 make uninstall            # Uninstall everything
 make check                # Verify all tools are available in PATH
@@ -139,6 +143,24 @@ with the release tarball and its `.sha256` next to it.
 Rules may use the legacy severities (`ERROR`, `WARNING`, `INFO`) or `CRITICAL`, `HIGH`,
 `MEDIUM`, `LOW`; both map to the same four Gerion severities.
 
+### Cryptographic inventory
+
+```sh
+uv run gerion cbom-scan [CODE_PATH] [OPTIONS]
+```
+
+`cbom-scan` finds the algorithms, keys, certificates and protocols of Java, Kotlin and Python code, and judges each one with NIST IR 8547: `weak` (broken today), `quantum-vulnerable` (with the year by which to migrate it), `unknown`, `quantum-safe` or `na`. It is an inventory, not a list of findings: it has no severities, no `--fail-on` and no `--format`, and what it finds never changes the exit code.
+
+- Without API credentials it prints a table. `--output-file` saves the [CycloneDX](https://cyclonedx.org/) document instead.
+- The upload does not include the fragments of source code that the document can quote (`additionalContext`). The file saved with `--output-file` does.
+- The upload does include file paths, the names of keys and functions, and the subject and issuer of certificates, which can name people. To leave the inventory out of `scan-all`, use `--no-cbom` or set `GERION_CBOM=false`.
+- With no Java, Kotlin or Python code, or if some files could not be read, it prints a warning: an empty inventory does not mean that there is no cryptography.
+- The platform must accept CBOMs. An older one answers 404, and the command exits with code 4.
+
+`gerion-cbom` is a separate program under AGPL-3.0. `make install` puts it in its own environment, `$HOME/.local/share/gerion-cbom`.
+
+### SCA
+
 The SCA scan uses OSV-Scanner with the `--no-resolve` flag. This disables dynamic/estimated dependency resolution for open manifests (like `requirements.txt`) to prevent false positives caused by resolving to the minimum compatible versions of transitive dependencies. For projects utilizing lockfiles (such as `poetry.lock`, `package-lock.json`, etc.), transitive dependencies are still fully analyzed since they are already explicitly declared in the lockfile.
 
 ### Finding ids
@@ -168,13 +190,13 @@ When a scan completes, output is dispatched according to this priority:
 
 ### Scan all
 
-Runs all four scan types and aggregates the results:
+Runs the four scan types and the cryptographic inventory, and aggregates the results:
 
 ```sh
 uv run gerion scan-all [CODE_PATH] [OPTIONS]
 ```
 
-The four scanners run in parallel; their results are always parsed and reported in the same order (Secrets, SCA, IaC, SAST). Each scan keeps its own `scan_duration`, while the summary and the aggregated metadata's `scan_duration` report the wall-clock time of the whole command. On small CI runners, `--sequential` runs the scanners one after another for a lower peak CPU and memory use. `--timeout` applies to each scanner.
+The scanners run in parallel; their results are always parsed and reported in the same order (Secrets, SCA, IaC, SAST, CBOM). If `gerion-cbom` is not installed, the CBOM is skipped with a warning and the exit code does not change; `--no-cbom` leaves it out. In the aggregated output, the CBOM is only part of JSON, under `cbom` (`inventory`, in Gerion's model, and `document`). Each scan keeps its own `scan_duration`, while the summary and the aggregated metadata's `scan_duration` report the wall-clock time of the whole command. On small CI runners, `--sequential` runs the scanners one after another for a lower peak CPU and memory use. `--timeout` applies to each scanner.
 
 When `--output-file` or `--format` is set, individual scan outputs are suppressed and the combined results are handled at the end. The output format is inferred from the file extension exactly as for single scans.
 

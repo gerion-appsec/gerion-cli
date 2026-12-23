@@ -112,7 +112,8 @@ def execute_tool(
         raise ToolError(f"unexpected error running {tool_name}: {e}") from e
     scan_duration = round(time.time() - start_time, 2)
     # Scanners may run concurrently (scan-all): name the tool in the result line.
-    info(f"{tool_name} found {len(tool_output)} potential issues in {scan_duration}s")
+    found = f"found {len(tool_output)} potential issues" if isinstance(tool_output, list) else "finished"
+    info(f"{tool_name} {found} in {scan_duration}s")
     return tool_output, scan_duration
 
 

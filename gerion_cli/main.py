@@ -2,7 +2,7 @@ import signal
 
 import typer
 
-from gerion_cli.commands import iac_scan, report, sast_scan, sca_scan, scan_all, secrets_scan
+from gerion_cli.commands import cbom_scan, iac_scan, report, sast_scan, sca_scan, scan_all, secrets_scan
 from gerion_cli.core.config import __version__
 
 
@@ -41,7 +41,8 @@ app.command(name="secrets-scan", help="Scan codebase for hardcoded secrets (API 
 app.command(name="sca-scan", help="Scan dependencies for known vulnerabilities (SCA - Software Component Analysis).")(sca_scan)
 app.command(name="iac-scan", help="Scan Infrastructure as Code files for misconfigurations.")(iac_scan)
 app.command(name="sast-scan", help="Scan code for security vulnerabilities using Opengrep (SAST).")(sast_scan)
-app.command(name="scan-all", help="Run all security scans (Secrets, SCA, IaC, SAST) in parallel.")(scan_all)
+app.command(name="cbom-scan", help="Inventory the cryptography of Java, Kotlin and Python code (CBOM).")(cbom_scan)
+app.command(name="scan-all", help="Run all security scans (Secrets, SCA, IaC, SAST) and the CBOM in parallel.")(scan_all)
 app.command(name="report", help="Generate a security report for the current project or specified filters.")(report)
 
 if __name__ == "__main__":

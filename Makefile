@@ -8,6 +8,8 @@ OS   := $(shell uname -s | tr '[:upper:]' '[:lower:]')
 ARCH := $(shell uname -m)
 
 BIN_DIR := $(HOME)/.local/bin
+# Own environment: gerion-cbom is a separate program, not a dependency of the CLI
+CBOM_DIR := $(HOME)/.local/share/gerion-cbom
 
 # Per-platform asset names and pinned SHA-256 checksums. Every download is verified
 # against these before it is installed. Supported: linux/darwin on x86_64/arm64.
@@ -56,9 +58,9 @@ FETCH = curl -fsSL "$(1)" -o "$(2)" || { echo "  ✗ Download failed: $(1)"; exi
 	echo "$(3)  $(2)" | $(SHA256_CMD) -c - >/dev/null || { echo "  ✗ SHA-256 mismatch for $(1)"; exit 1; }
 
 .PHONY: all install install-python install-tools \
-        install-gitleaks install-opengrep install-osv-scanner install-kics \
-        gitleaks opengrep osv-scanner kics \
-        uninstall uninstall-gitleaks uninstall-opengrep uninstall-osv-scanner uninstall-kics \
+        install-gitleaks install-opengrep install-osv-scanner install-kics install-gerion-cbom \
+        gitleaks opengrep osv-scanner kics gerion-cbom \
+        uninstall uninstall-gitleaks uninstall-opengrep uninstall-osv-scanner uninstall-kics uninstall-gerion-cbom \
         check test lint clean help
 
 all: install
@@ -81,12 +83,13 @@ install-python:
 # ──────────────────────────────────────────────────────────────────────────────
 # External scanner tools
 # ──────────────────────────────────────────────────────────────────────────────
-install-tools: install-gitleaks install-opengrep install-osv-scanner install-kics
+install-tools: install-gitleaks install-opengrep install-osv-scanner install-kics install-gerion-cbom
 
 gitleaks:    install-gitleaks
 opengrep:    install-opengrep
 osv-scanner: install-osv-scanner
 kics:        install-kics
+gerion-cbom: install-gerion-cbom
 
 install-gitleaks:
 	@if $(BIN_DIR)/gitleaks version 2>&1 | grep -qF "$(GITLEAKS_VERSION)"; then \
@@ -156,6 +159,15 @@ install-kics:
 	fi
 
 
+# The version and the SHA-256 of every package are in gerion-cbom.txt
+install-gerion-cbom:
+	@echo "→ Installing gerion-cbom..."
+	@mkdir -p $(BIN_DIR)
+	@uv venv -q --clear $(CBOM_DIR)
+	@uv pip install -q --python $(CBOM_DIR) --only-binary :all: --require-hashes -r gerion-cbom.txt
+	@ln -sf $(CBOM_DIR)/bin/gerion-cbom $(BIN_DIR)/gerion-cbom
+	@echo "  ✓ gerion-cbom → $(BIN_DIR)/gerion-cbom"
+
 # ──────────────────────────────────────────────────────────────────────────────
 # Verify all tools are available
 # ──────────────────────────────────────────────────────────────────────────────
@@ -166,6 +178,7 @@ check:
 	@opengrep --version    >/dev/null 2>&1 && echo "  ✓ opengrep"    || echo "  ✗ opengrep (run: make opengrep)"
 	@osv-scanner --version >/dev/null 2>&1 && echo "  ✓ osv-scanner" || echo "  ✗ osv-scanner (run: make osv-scanner)"
 	@kics version          >/dev/null 2>&1 && echo "  ✓ kics"        || echo "  ✗ kics (run: make kics)"
+	@gerion-cbom --version >/dev/null 2>&1 && echo "  ✓ gerion-cbom" || echo "  ✗ gerion-cbom (run: make gerion-cbom)"
 
 test:
 	@uv run pytest
@@ -173,7 +186,7 @@ test:
 lint:
 	@uv run ruff check .
 
-uninstall: uninstall-gitleaks uninstall-opengrep uninstall-osv-scanner uninstall-kics
+uninstall: uninstall-gitleaks uninstall-opengrep uninstall-osv-scanner uninstall-kics uninstall-gerion-cbom
 	@rm -rf .venv
 	@echo "✓ Uninstall complete"
 
@@ -194,6 +207,11 @@ uninstall-kics:
 	@rm -rf $(BIN_DIR)/assets/queries
 	@echo "  ✓ kics removed"
 
+uninstall-gerion-cbom:
+	@rm -f $(BIN_DIR)/gerion-cbom
+	@rm -rf $(CBOM_DIR)
+	@echo "  ✓ gerion-cbom removed"
+
 clean: uninstall
 	@echo "✓ Clean complete"
 
@@ -206,11 +224,13 @@ help:
 	@echo "  make opengrep            Install Opengrep only"
 	@echo "  make osv-scanner         Install OSV-Scanner only"
 	@echo "  make kics                Install KICS only"
+	@echo "  make gerion-cbom         Install gerion-cbom only"
 	@echo "  make uninstall           Uninstall everything"
 	@echo "  make uninstall-gitleaks  Uninstall Gitleaks only"
 	@echo "  make uninstall-opengrep  Uninstall Opengrep only"
 	@echo "  make uninstall-osv-scanner Uninstall OSV-Scanner only"
 	@echo "  make uninstall-kics      Uninstall KICS only"
+	@echo "  make uninstall-gerion-cbom Uninstall gerion-cbom only"
 	@echo "  make test                Run the test suite"
 	@echo "  make lint                Run ruff"
 	@echo "  make check               Verify all tools are in PATH"
