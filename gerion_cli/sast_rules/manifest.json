@@ -1,8 +1,8 @@
 {
  "name": "gerion-rules",
- "version": "0.4.0",
- "built": "2026-12-23T10:06:48+00:00",
- "rules": 533,
+ "version": "0.5.0",
+ "built": "2026-12-23T21:57:31+00:00",
+ "rules": 496,
  "sources": [
   {
    "name": "gitlab",
@@ -32,7 +32,7 @@
    "name": "codevigilant",
    "repo": "https://github.com/CodeVigilant/codevigilant_semgrep_rules.git",
    "ref": "53b4bccbe1475524dbdb6637591b868604e1b5d5",
-   "rules": 113
+   "rules": 76
   }
  ],
  "files": {
@@ -105,26 +105,13 @@
   "rules/imported/0xdea/rules/c/write-into-stack-buffer.yaml": "8b1cb96395c094ddea36adb2e87cefed93f038f3c9414b6101660e561e07addf",
   "rules/imported/codevigilant/php/coding-standards/database/prepared-sql.yaml": "9fc3e9ef1f4f6b978784cf71551ea5c7b06f9047c28b833e599a02179b56ef53",
   "rules/imported/codevigilant/php/coding-standards/database/restricted-db.yaml": "da0fd543f95052bf04218b866a0855d7b754ce2f8d59e4f90308368d0f630390",
-  "rules/imported/codevigilant/php/coding-standards/dos/performance-dos.yaml": "37674ad03412d48e84080659557ad9ed9b49f546ebc6e88d9a64ca46ca7f756d",
-  "rules/imported/codevigilant/php/coding-standards/file-inclusion/dynamic-include.yaml": "637bf4c9a3702d319c28be1899f3bb1063eca9d3b22352db17cccf7c0105410e",
   "rules/imported/codevigilant/php/coding-standards/php-security/dangerous-functions.yaml": "f31fe153c5efdbea99d5c87a9a1c4347ce2f438cf7f0100e9349c097f6d6bc1a",
   "rules/imported/codevigilant/php/coding-standards/php-security/development-functions.yaml": "94619e791bb155a830d47da52f0dbf437896001fd3b0908d513364fda756f516",
   "rules/imported/codevigilant/php/coding-standards/php-security/posix-functions.yaml": "213874900fbe1e5c6df9b62687dceed8d18320aba0eef93b7e033b90af257e28",
-  "rules/imported/codevigilant/php/coding-standards/php-security/restricted-functions.yaml": "402cc4a663857459bd1766749aa808f72b5adc6244073cd45143707c53d8d35b",
-  "rules/imported/codevigilant/php/coding-standards/security/filter-functions.yaml": "7214eeaa549ba8c49e58482eb7923105ac95b1938dfdff59f50542e0de31ecfd",
   "rules/imported/codevigilant/php/coding-standards/security/input-validation.yaml": "48b4e3615a5307abb33b0d78639ab65ab77f77f2ca0187e780d7d7f82a42337f",
   "rules/imported/codevigilant/php/coding-standards/security/nonce-verification.yaml": "331ed0b8e87d39302dd1c35a5110df266e38eaa9ddd7f4ece7995736bb30434a",
   "rules/imported/codevigilant/php/coding-standards/security/output-escaping.yaml": "42f8bcc49d7a87bbe8154e8c3e9fd308d211833a6724f1e0eaf521470eb93ce4",
   "rules/imported/codevigilant/php/coding-standards/security/safe-redirect.yaml": "7c9981369ff938d3ce774bef3b82a42e4d1b108be2e19163bacc05c4ee9c7d1e",
-  "rules/imported/codevigilant/php/coding-standards/vip-security/dynamic-calls.yaml": "be4a08f7e36f20504bc451d81f96b8eded0685f239af00eef10d2999e90a698e",
-  "rules/imported/codevigilant/php/coding-standards/vip-security/escaping-functions.yaml": "746e1fb84efe9f70524a646d5a50390292c2414f9f5c3e9127b79ea718f9600b",
-  "rules/imported/codevigilant/php/coding-standards/vip-security/exit-after-redirect.yaml": "7a6ec69b72f41f39c704cf7590ec75a3b0ff3a4c7b4a5dee8f30a6c951d06893",
-  "rules/imported/codevigilant/php/coding-standards/vip-security/restricted-classes.yaml": "6acb664382a0c38b96fa273fb9aaf00f03a8a848a7e5bc888e7c6a55726c99a1",
-  "rules/imported/codevigilant/php/coding-standards/vip-security/restricted-functions.yaml": "24bdc42842875dcab9954963af849a4aebe9d80a28d74035f4c31463effa37d8",
-  "rules/imported/codevigilant/php/coding-standards/vip-security/restricted-hooks.yaml": "b864abc5f1719b619d6242767506e67c23693e3e5654e43798eb144a33fdcc02",
-  "rules/imported/codevigilant/php/coding-standards/vip-security/restricted-variables.yaml": "967fc9e5e23879ec7e9a948ed180a4324e14609175270ea3a924f15dfe559229",
-  "rules/imported/codevigilant/php/coding-standards/vip-security/str-replace-sanitization.yaml": "f257a7b7a28d7d6595c9b20d72f48c796f813daf8e013634195e70453c65aae4",
-  "rules/imported/codevigilant/php/coding-standards/vip-security/strip-tags.yaml": "8c5ddd13d435a794b91b8a5fdb267adc105a9df0c791b8f4df469b2029e40690",
   "rules/imported/codevigilant/php/coding-standards/wordpress-security/capabilities.yaml": "88e1593e77f662a9cd6094803d951184bd7c45323a01edaf6a5c36f87483c9bd",
   "rules/imported/codevigilant/php/coding-standards/wordpress-security/deprecated.yaml": "addde1d0cfbe2eadb03f4ca57fb9e4926a59bfa61af3714a1066a5b3cad1a4af",
   "rules/imported/codevigilant/php/coding-standards/wordpress-security/enqueued-resources.yaml": "afa0022de4e63cca7936355810f64e5ae9c4a64bd4ad705b30c33106fae0f572",
