@@ -1,0 +1,4 @@
+# The cryptographic inventory tool. It is AGPL-3.0 and runs as a separate program: it has its own
+# environment and must not become a dependency of the CLI. After changing the version, run:
+#   uv pip compile gerion-cbom.in --universal --python-version 3.12 --generate-hashes -o gerion-cbom.txt
+gerion-cbom==0.9.0

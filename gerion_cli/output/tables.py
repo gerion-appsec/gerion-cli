@@ -190,3 +190,43 @@ def findings_table(findings: list[dict], scan_type: str = "Security"):
             table.add_row(*row)
 
     console.print(table)
+
+
+_VERDICT_STYLES = {
+    "weak": "red", "quantum-vulnerable": "yellow", "unknown": "magenta", "quantum-safe": "green", "na": "white",
+}
+
+
+def cbom_table(assets: list[dict]):
+    """Display a cryptographic inventory, the most urgent first."""
+    if not assets:
+        success("No cryptographic assets found")
+        return
+
+    urgency = list(_VERDICT_STYLES)
+    table = Table(title="Cryptographic Inventory", show_header=True, header_style="bold magenta")
+    table.add_column("Verdict", style="bold")
+    table.add_column("Migrate by")
+    table.add_column("Asset", style="bold")
+    table.add_column("Type")
+    table.add_column("File:Line", style="cyan")
+
+    def sort_key(asset):
+        verdict = asset["verdict"]
+        return (urgency.index(verdict) if verdict in urgency else len(urgency), asset["name"])
+
+    for asset in sorted(assets, key=sort_key):
+        verdict, occurrences = asset["verdict"], asset["occurrences"]
+        style = _VERDICT_STYLES.get(verdict, "white")
+        place = "N/A"
+        if occurrences:
+            first = occurrences[0]
+            place = f"{first['location']}:{first['line']}" if first["line"] else first["location"]
+            if len(occurrences) > 1:
+                place += f" +{len(occurrences) - 1}"
+        deadline = "now" if verdict == "weak" else asset["deadline"] or "-"
+        table.add_row(
+            f"[{style}]{_cell(verdict)}[/{style}]", _cell(deadline), _cell(asset["name"]),
+            _cell(asset["asset_type"]), _cell(place),
+        )
+    console.print(table)
