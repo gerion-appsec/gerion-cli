@@ -241,6 +241,9 @@ def generate_markdown_content(results: dict[str, Any]) -> str:
                 markdown_content += f":{finding.get('line_number')}"
             markdown_content += "\n"
 
+            if finding.get('rule_id'):
+                markdown_content += f"- **Rule**: `{finding['rule_id']}`\n"
+
             if scan_type == "SCA":
                 markdown_content += f"- **CVE**: {_md_cve(finding.get('cve'))}\n"
                 markdown_content += f"- **Component**: {finding.get('component_name', 'N/A')} {finding.get('component_version', '')}\n"
@@ -350,6 +353,8 @@ def generate_sarif_content(results: dict[str, Any]) -> dict[str, Any]:
 
         # Add additional properties
         properties = {}
+        if finding.get('rule_id'):
+            properties['rule'] = finding['rule_id']
         if finding.get('cve'):
             properties['cve'] = _as_list(finding.get('cve'))
         if finding.get('component_name'):

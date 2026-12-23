@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- SAST findings have a readable title and a fix instead of the id of their rule and "Review code logic".
+  The id of the rule is in the new field `rule_id`, and in the Markdown and SARIF output. The id of each
+  finding does not change, so its history and its dismissals are kept.
+  **If a script reads the rule from `title`,** make it read `rule_id`.
+- Bundled rules: gerion-rules 0.4.0, with the same detection as 0.3.1.
 - Each SCA finding says in `dependency_groups` whether the dependency is only used to develop or test, for npm,
   Composer, Pipenv, Maven and Poetry 2. With the other manifests it is `null`: not known.
 

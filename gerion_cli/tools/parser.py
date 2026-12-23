@@ -571,9 +571,10 @@ def parse_sast_tool_output(output, metadata, root=None):
             template = generate_finding_template(metadata)
             result = {
                 **ids,
-                'title': f"{rule_id}",
+                'title': item.get('title') or rule_id,
+                'rule_id': rule_id,
                 'description': message,
-                'mitigation': f"Fix suggested: {fix}" if fix else "Review code logic.",
+                'mitigation': f"Fix suggested: {fix}" if fix else item.get('mitigation') or "Follow the advice in the description.",
                 'severity': severity,
                 'security_scope': 'Code',
                 'scan_type': 'SAST',

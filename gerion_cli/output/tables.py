@@ -86,7 +86,7 @@ def findings_table(findings: list[dict], scan_type: str = "Security"):
             table.add_column("Reachab.", style="bold yellow")
             table.add_column("Conf.", style="bold cyan")
 
-        table.add_column("Rule", style="bold")
+        table.add_column("Title", style="bold")
         table.add_column("File:Line", style="cyan")
 
         for finding in sorted_findings:
@@ -109,7 +109,7 @@ def findings_table(findings: list[dict], scan_type: str = "Security"):
                 row.append(_cell(finding.get('confidence', 'N/A')))
 
             row.extend([
-                _cell(finding.get('title', 'N/A')), # Rule ID is title
+                _cell(finding.get('title', 'N/A')),
                 _cell(f"{finding.get('file_path', 'N/A')}:{finding.get('line_number', 'N/A')}")
             ])
             table.add_row(*row)

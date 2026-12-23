@@ -84,13 +84,16 @@ def _previous_path(path: str, code_path: str) -> str:
 
 def _name_bundled_rules(results: list[dict[str, Any]], code_path: str) -> None:
     """
-    Use the id a rule has in gerion-rules instead of one that depends on where the CLI is installed.
+    Use the id a rule has in gerion-rules instead of one that depends on where the CLI is installed,
+    with its title and its fix.
     Keep what 1.2 called the rule and the file: the parser derives previous_finding_id from them.
     """
     prefix = _id_prefix(str(BUNDLED_RULES_DIR))
     for item in results:
         rule = item["extra"]["metadata"].pop("gerion")
         item["check_id"] = rule["id"]
+        item["title"] = rule["title"]
+        item["mitigation"] = rule["fix"]
         item["previous_check_id"] = ".".join([prefix, rule["dir"].replace("/", "."), rule["id"]])
         item["previous_path"] = _previous_path(item["path"], code_path)
 
