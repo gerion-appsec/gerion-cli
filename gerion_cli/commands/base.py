@@ -24,7 +24,7 @@ from gerion_cli.core import (
 )
 from gerion_cli.output import findings_table, resolve_file_format, save_to_file
 from gerion_cli.tools import ToolError
-from gerion_cli.tools.suppressions import EXAMPLE, SUPPRESSED
+from gerion_cli.tools.suppressions import EXAMPLE, INFORMATIVE, REVIEW, SUPPRESSED
 
 FAIL_ON_OPTION = typer.Option(
     None, "--fail-on", envvar="GERION_FAIL_ON", case_sensitive=False,
@@ -59,7 +59,13 @@ def report_ignored(findings: list[dict[str, Any]]) -> int:
         warning(f"The repository hides {reasons[SUPPRESSED]} finding(s), with comments or ignore files: {shown}{more}. "
                 "They do not count, and the JSON output and the platform show them.")
     if reasons[EXAMPLE]:
-        info(f"{reasons[EXAMPLE]} match(es) that look like secrets are checksums or cut examples: they do not count.")
+        info(f"{reasons[EXAMPLE]} match(es) that look like secrets are the header of a key without the key: they do not count.")
+    if reasons[REVIEW]:
+        info(f"{reasons[REVIEW]} finding(s) are places to review by hand, of rules made for an audit or passwords outside "
+             "of a deployment: they do not count, and the JSON output and the platform show them.")
+    if reasons[INFORMATIVE]:
+        info(f"{reasons[INFORMATIVE]} finding(s) are only informative for KICS: they do not count, and the JSON output and "
+             "the platform show them.")
     return reasons[None]
 
 

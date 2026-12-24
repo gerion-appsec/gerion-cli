@@ -95,6 +95,7 @@ def _name_bundled_rules(results: list[dict[str, Any]], code_path: str) -> None:
         item["check_id"] = rule["id"]
         item["title"] = rule["title"]
         item["mitigation"] = rule["fix"]
+        item["review"] = rule.get("review", False)
         item["previous_check_id"] = ".".join([prefix, rule["dir"].replace("/", "."), rule["id"]])
         item["previous_path"] = _previous_path(item["path"], code_path)
 

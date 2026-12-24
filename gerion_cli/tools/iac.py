@@ -8,6 +8,7 @@ from pathlib import Path
 from typing import Any
 
 from gerion_cli.tools._runner import ToolError, path_arg, run_tool
+from gerion_cli.tools.generic_secrets import is_for_review
 from gerion_cli.tools.suppressions import SUPPRESSED, add_suppressed, repository_files
 
 # KICS cannot be told to ignore its comments (kics-scan ignore, ignore-line, disable=...)
@@ -120,16 +121,26 @@ def _run_unrestricted(
     return found
 
 
+def _mark_for_review(queries: list[dict[str, Any]], code_path: str) -> list[dict[str, Any]]:
+    base = os.path.dirname(code_path) if os.path.isfile(code_path) else code_path
+    for query in queries:
+        for file in query.get("files") or []:
+            path = file["file_name"]
+            if is_for_review(query["query_name"], path, os.path.relpath(path, base), file.get("line", 0)):
+                file["review"] = True
+    return queries
+
+
 def run_iac_tool(code_path: str, timeout: int = 180, queries_path: str | None = None) -> list[dict[str, Any]]:
     """Run KICS and return its `queries` list. Raises ToolError on failure."""
     queries = _run_kics([code_path], timeout, queries_path)
     commented = _files_with_comments(code_path)
     if not commented and not os.path.exists(os.path.join(code_path, "kics.config")):
-        return queries
+        return _mark_for_review(queries, code_path)
     found = add_suppressed(
         "KICS", _split_by_file(queries), lambda: _run_unrestricted(code_path, commented, timeout, queries_path),
         key=lambda query: (os.path.realpath(query["files"][0]["file_name"]), query["query_id"], query["files"][0]["line"]),
     )
-    return [
+    return _mark_for_review([
         {**query, "files": [{**query["files"][0], "ignored": SUPPRESSED}]} if "ignored" in query else query for query in found
-    ]
+    ], code_path)
