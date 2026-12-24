@@ -10,6 +10,9 @@
   or "token" for a secret, and it was nearly always wrong. The rules for the keys of each provider, private keys and
   tokens stay. A real password or key without a known format is no longer found by it.
 - Any 40 hexadecimal digits near the word "sourcegraph", such as a git commit, are no longer called a Sourcegraph token.
+- KICS no longer repeats what Gitleaks or the SAST rules say: the keys of AWS, Slack, Teams, Stripe, Google and SendGrid,
+  whole private keys and unpinned actions. Its generic API key is out too. Its generic passwords, tokens, secrets and
+  private keys stay.
 - The header of a private key without a key, as in the code that reads one, is marked `ignored: "example"` and does not
   count. A value is never judged by how it looks: "test" can be a real password.
 - **If a script counts the findings of the JSON output,** leave out those with `ignored`.

@@ -14,6 +14,22 @@ from gerion_cli.tools.suppressions import SUPPRESSED, add_suppressed, repository
 _COMMENT, _NEUTRAL_COMMENT = b"kics-scan", b"kics_scan"
 _COMMENT_SUFFIXES = {"", ".tf", ".tfvars", ".yaml", ".yml", ".json", ".dockerfile", ".bicep", ".proto", ".cfg", ".conf", ".ini"}
 _MAX_BYTES = 5 * 1024 ** 2
+# What another scanner of the CLI already says. The names are those of KICS
+_REPEATED_QUERIES = {
+    "Unpinned Actions Full Length Commit SHA": "555ab8f9-2001-455e-a077-f2d0f41e2fb9",  # The SAST rules
+    # Gitleaks. The generic ones stay: it rarely finds the same passwords, nor a private key in base64
+    "Asymmetric private key": "51b5b840-cd0c-4556-98a7-fe5f4def80cf",
+    "AWS Access Key": "76c0bcde-903d-456e-ac13-e58c34987852",
+    "Slack Webhook": "ccde326f-ebc7-4772-8ad5-de66e90a8cc3",
+    "Slack Token": "7908a9e3-5cac-41b1-b514-5f6d82ce02d5",
+    "MSTeams Webhook": "d6214dca-a31b-425f-bcf7-f4faa772a1c0",
+    "Stripe API Key": "6abcae17-b175-4698-a9a5-b07661974749",
+    "Stripe Restricted API Key": "54274b18-bfac-47ce-afd1-0f05bc3e3b59",
+    "Google API Key": "e9856348-4069-4ac0-bd91-415f6a7b84a4",
+    "SendGrid API Key": "8a879bc7-6f82-40fd-bb48-74d25d557fe8",
+    # As the generic rule of Gitleaks, that is not used either
+    "Generic API Key": "74736dd1-dd11-4139-beb6-41cd43a50317",
+}
 
 
 def _kics_command(paths: list[str], report_path: str, queries_path: str | None, config: str | None = None) -> list[str]:
@@ -26,6 +42,7 @@ def _kics_command(paths: list[str], report_path: str, queries_path: str | None, 
         "--output-name", os.path.splitext(report_file)[0],
         "--report-formats", "json",
         "--ignore-on-exit", "results",  # Exit 0 even if findings found; errors still exit non-zero
+        "--exclude-queries", ",".join(_REPEATED_QUERIES.values()),
         "--no-color",
         "--ci",
     ]
