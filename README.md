@@ -169,6 +169,13 @@ uv run gerion cbom-scan [CODE_PATH] [OPTIONS]
 
 The SCA scan uses OSV-Scanner with the `--no-resolve` flag. This disables dynamic/estimated dependency resolution for open manifests (like `requirements.txt`) to prevent false positives caused by resolving to the minimum compatible versions of transitive dependencies. For projects utilizing lockfiles (such as `poetry.lock`, `package-lock.json`, etc.), transitive dependencies are still fully analyzed since they are already explicitly declared in the lockfile.
 
+What cannot be checked is said in a warning; it does not change the exit code:
+
+- **A manifest without its lockfile.** `package.json`, `pyproject.toml`, `Pipfile`, `Cargo.toml`, `Gemfile`, `composer.json` and `build.gradle` only have ranges, so the scanner does not read them. Commit the lockfile. One that git ignores is not read either.
+- **A dependency without an exact version**, such as `django` or `django>=3.2,<4` in `requirements.txt`, or one of a `pom.xml` that takes its version from a parent.
+
+With only a minimum, such as `django>=2.0`, the version checked is the minimum. If the version is not one (`LATEST`, `[13.0.1,)`), the findings say "version not checked" and keep their severity.
+
 ### Finding ids
 
 The platform follows a finding from one scan to the next by its `finding_id`, and a dismissal

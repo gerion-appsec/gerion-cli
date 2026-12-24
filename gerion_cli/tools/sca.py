@@ -6,6 +6,7 @@ from typing import Any
 
 from gerion_cli.tools._runner import ToolError, path_arg, run_tool
 from gerion_cli.tools.suppressions import add_suppressed, has_file
+from gerion_cli.tools.unchecked import report_unchecked
 
 # osv-scanner: 0 = no vulnerabilities, 1 = vulnerabilities found,
 # 128 = no package sources found (no report written), 127 = error.
@@ -19,6 +20,7 @@ def _run_osv_scanner(code_path: str, timeout: int, *options: str) -> list[dict[s
         lambda report_path: [
             "osv-scanner", "scan",
             "--no-resolve",
+            "--all-packages",  # Also those it could not look up
             "--format", "json",
             "--output-file", report_path,
             *options,
@@ -36,6 +38,15 @@ def _run_osv_scanner(code_path: str, timeout: int, *options: str) -> list[dict[s
     return data.get('results') or []
 
 
+def _vulnerable(results: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """The results without the packages that have no vulnerabilities."""
+    kept = [
+        {**result, "packages": [package for package in result.get("packages") or [] if package.get("vulnerabilities")]}
+        for result in results
+    ]
+    return [result for result in kept if result["packages"]]
+
+
 def _split_by_package(results: list[dict[str, Any]]) -> list[dict[str, Any]]:
     return [
         {**result, "packages": [package]}
@@ -45,7 +56,9 @@ def _split_by_package(results: list[dict[str, Any]]) -> list[dict[str, Any]]:
 
 def run_sca_tool(code_path: str, timeout: int = 180) -> list[dict[str, Any]]:
     """Run OSV-Scanner and return its `results` list. Raises ToolError on failure."""
-    results = _run_osv_scanner(code_path, timeout)
+    everything = _run_osv_scanner(code_path, timeout)
+    report_unchecked(code_path, everything)
+    results = _vulnerable(everything)
     if not has_file(code_path, "osv-scanner.toml"):
         return results
     with tempfile.NamedTemporaryFile(prefix="gerion-", suffix=".toml") as empty:
