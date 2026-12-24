@@ -77,7 +77,20 @@ def _matches(pattern: str) -> Callable[[str], set[str]]:
 
 class _Manifest(NamedTuple):
     dependencies: Callable[[str], set[str]]
-    lockfiles: tuple[str, ...]  # The first one is the one to suggest
+    lockfiles: tuple[str, ...]  # The first one is the one to suggest. None: the scanner cannot read this kind
+
+
+# An entry of `dependencies:` or `dev_dependencies:`, with the lines that are deeper than it
+_PUBSPEC_SECTION = re.compile(r"^(?:dev_)?dependencies:[ \t]*(?:#.*)?\n((?:[ \t]+.*\n|[ \t]*(?:#.*)?\n)*)", re.MULTILINE)
+_PUBSPEC_ENTRY = re.compile(r"^(?P<indent>[ \t]+)(?P<name>\w+):(?P<value>.*\n(?:(?P=indent)[ \t]+.*\n)*)", re.MULTILINE)
+
+
+def _pubspec(text: str) -> set[str]:
+    # `sdk: flutter` is part of the platform
+    return {
+        entry["name"] for section in _PUBSPEC_SECTION.findall(text.replace("\r\n", "\n") + "\n")
+        for entry in _PUBSPEC_ENTRY.finditer(section) if not re.search(r"\b(?:path|sdk):", entry["value"])
+    }
 
 
 _GRADLE = _Manifest(
@@ -94,6 +107,10 @@ _MANIFESTS = {
     "composer.json": _Manifest(_composer_json, ("composer.lock",)),
     "Gemfile": _Manifest(_matches(r"""^[ \t]*gem[ \t(]+["']([^"']+)"""), ("Gemfile.lock",)),
     "gems.rb": _Manifest(_matches(r"""^[ \t]*gem[ \t(]+["']([^"']+)"""), ("gems.locked",)),
+    "Package.swift": _Manifest(_matches(r"""\.package\([^)]*?\burl:\s*["']([^"']+)"""), ("Package.resolved",)),
+    "pubspec.yaml": _Manifest(_pubspec, ("pubspec.lock",)),
+    "mix.exs": _Manifest(_matches(r"""^[ \t]*\{:(\w+),\s*["'\[]?(?!.*\b(?:path|in_umbrella):)"""), ("mix.lock",)),
+    "build.sbt": _Manifest(_matches(r"""["']([\w.-]+["']\s*%{1,3}\s*["'][\w.-]+)["']\s*%"""), ()),
     "build.gradle": _GRADLE,
     "build.gradle.kts": _GRADLE,
 }
@@ -134,8 +151,8 @@ def _is_locked(path: str, manifest: _Manifest, dependencies: set[str], files: se
         directory = os.path.dirname(directory)
 
 
-def unread_manifests(code_path: str) -> Iterator[tuple[str, str]]:
-    """(manifest, lockfile that it needs) of the manifests with dependencies that nothing covers."""
+def unread_manifests(code_path: str) -> Iterator[tuple[str, str | None]]:
+    """(manifest, lockfile that it needs, if any helps) of the manifests with dependencies that nothing covers."""
     # As the scanner, which does not read what git ignores: a lockfile there does not count
     listed = list_repository_files(code_path)
     files = {os.path.realpath(path) for path in (repository_files(code_path) if listed is None else listed)}
@@ -146,7 +163,7 @@ def unread_manifests(code_path: str) -> Iterator[tuple[str, str]]:
         try:
             dependencies = manifest.dependencies(_read(path))
             if dependencies and not _is_locked(path, manifest, dependencies, files):
-                yield path, manifest.lockfiles[0]
+                yield path, manifest.lockfiles[0] if manifest.lockfiles else None
         except (OSError, ValueError, AttributeError, TypeError, RecursionError):
             continue  # Not a manifest, but a file with its name
 
@@ -177,7 +194,12 @@ def report_unchecked(code_path: str, results: Iterable[dict[str, Any]]) -> None:
     def shown(path: str) -> str:
         return os.path.relpath(os.path.realpath(path), root)
 
-    manifests = [f"{shown(path)} (needs {lockfile})" for path, lockfile in unread_manifests(code_path)]
+    unread = list(unread_manifests(code_path))
+    manifests = [f"{shown(path)} (needs {lockfile})" for path, lockfile in unread if lockfile]
+    unsupported = [shown(path) for path, lockfile in unread if not lockfile]
+    if unsupported:
+        warning(f"The dependencies of {len(unsupported)} file(s) were not checked, because the scanner cannot read "
+                f"them: {_some(unsupported)}.")
     if manifests:
         warning(f"The dependencies of {len(manifests)} file(s) were not checked, because their lockfile is not in the "
                 f"repository: {_some(manifests)}. Commit the lockfile to check them.")

@@ -6,15 +6,19 @@
   file (`.gitleaks.toml`, `.gitleaksignore`, `.semgrepignore`, `osv-scanner.toml`, `kics.config`) no longer makes a
   finding disappear, which the platform took as a repair. The CLI says how many there are and in which files, and
   sends them with `ignored: "suppressed"`. They do not count for `--fail-on`, nor appear in the table, Markdown or SARIF.
-- Matches that cannot be a secret, the checksum of a file or a value or key cut with dots, are marked
-  `ignored: "example"` and do not count either. A value is never judged by how it looks: "test" can be a real password.
-- Any 40 hexadecimal digits near the word "sourcegraph", such as a git commit, were called a Sourcegraph token. They are
-  now a generic key, so in tests they do not count for the platform. The id of the finding does not change.
+- **The generic rule for secrets (`generic-api-key`) is no longer used.** It took any text next to a word such as "key"
+  or "token" for a secret, and it was nearly always wrong. The rules for the keys of each provider, private keys and
+  tokens stay. A real password or key without a known format is no longer found by it.
+- Any 40 hexadecimal digits near the word "sourcegraph", such as a git commit, are no longer called a Sourcegraph token.
+- The header of a private key without a key, as in the code that reads one, is marked `ignored: "example"` and does not
+  count. A value is never judged by how it looks: "test" can be a real password.
 - **If a script counts the findings of the JSON output,** leave out those with `ignored`.
-- **If you upload results,** update the platform first: an older one shows the hidden findings as any other.
+- **If you upload results,** update the platform first: an older one shows the hidden findings as any other, and takes
+  those of the generic rule as fixed.
 - **The CLI says which dependencies it could not check.** Before, a `package.json`, `pyproject.toml`, `Cargo.toml`,
   `Gemfile`, `composer.json`, `Pipfile` or `build.gradle` without its lockfile gave no findings and no warning, and so
-  did a dependency without an exact version, such as `django>=3.2,<4`.
+  did a dependency without an exact version, such as `django>=3.2,<4`. The same for `Package.swift`, `pubspec.yaml` and
+  `mix.exs`, and for `build.sbt`, that the scanner cannot read.
 - If the version of a vulnerable dependency is not one, such as `LATEST` or `[13.0.1,)`, the title says
   "version not checked". Its severity does not change and it counts.
 - A repository with one of those ignore files is scanned twice with that scanner, and secrets always are. If the second

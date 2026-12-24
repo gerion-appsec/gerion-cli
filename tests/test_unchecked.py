@@ -16,6 +16,9 @@ MANIFESTS = {
     "Cargo.toml": ('[dependencies]\ntime = "0.1"\n', "Cargo.lock"),
     "composer.json": ('{"require": {"php": ">=8", "guzzlehttp/guzzle": "^6.0"}}', "composer.lock"),
     "Gemfile": ('gem "rack", "~> 2.0"\n', "Gemfile.lock"),
+    "Package.swift": ('.package(name: "Vapor", url: "https://github.com/vapor/vapor.git", from: "4.0.0"),\n', "Package.resolved"),
+    "pubspec.yaml": ("name: a\ndev_dependencies:\n  lints: ^4.0.0\n", "pubspec.lock"),
+    "mix.exs": ('  defp deps do\n    [\n      {:plug, "~> 1.0"},\n    ]\n', "mix.lock"),
     "build.gradle": ("dependencies {\n  implementation 'org.a:b:1.0'\n}\n", "gradle.lockfile"),
     "build.gradle.kts": ("dependencies {\n  testImplementation(libs.junit.api)\n}\n", "gradle/verification-metadata.xml"),
 }
@@ -49,6 +52,10 @@ def test_a_manifest_needs_a_lockfile(tmp_path, name):
     ("pyproject.toml", "[tool.ruff]\nline-length = 1\n"),
     ("pyproject.toml", '[tool.poetry.dependencies]\npython = "^3.12"\nb = {path = "../b"}\n'),
     ("composer.json", '{"require": {"php": ">=8", "ext-json": "*"}}'),
+    ("Package.swift", '.package(path: "../b"),\n'),
+    ("pubspec.yaml", "dependencies:\n  flutter:\n    sdk: flutter\n  b:\n    path: ../b\nflutter:\n  uses: x\n"),
+    ("mix.exs", '  {:b, path: "../b"},\n  {:c, in_umbrella: true}\n'),
+    ("build.sbt", 'name := "a"\nscalaVersion := "3.3.1"\n'),
     ("Cargo.toml", '[dependencies]\nb = {path = "../b"}\n'),
     ("build.gradle", "dependencies {\n  implementation project(':core')\n}\n"),
 ])
@@ -93,6 +100,14 @@ def test_the_warnings(tmp_path, capsys):
     assert "and 2 more" in said
     assert "1 dependency was not checked" in said and "requirements.txt (django)" in said
     assert "itself" not in said and "from-git" not in said
+
+
+def test_a_manifest_that_the_scanner_cannot_read(tmp_path, capsys):
+    write(tmp_path, {"build.sbt": 'libraryDependencies += "org.typelevel" %% "cats-core" % "2.10.0"\n'})
+    report_unchecked(str(tmp_path), [])
+    said = " ".join("".join(capsys.readouterr()).split())
+    assert "1 file(s) were not checked, because the scanner cannot read them: build.sbt" in said
+    assert "Commit the lockfile" not in said
 
 
 def test_nothing_is_said_when_everything_is_checked(tmp_path, capsys):
