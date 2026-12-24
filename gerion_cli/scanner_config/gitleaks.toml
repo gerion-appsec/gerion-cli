@@ -1,0 +1,51 @@
+# How Gerion runs Gitleaks: its own rules, with these changes.
+# With a .gitleaks.toml in the repository, `useDefault` becomes the path of that file, so that both apply.
+
+[extend]
+useDefault = true
+# It takes any text next to the word "key" or "token" for a secret, and it is nearly always wrong
+disabledRules = ["generic-api-key"]
+
+# Only with its prefix. An old one is 40 hexadecimal digits: so is any git commit, and nothing tells them apart
+[[rules]]
+id = "sourcegraph-access-token"
+description = "Sourcegraph is a code search and navigation engine."
+regex = '''\b(sgp_(?:(?:[a-fA-F0-9]{16}|local)_)?[a-fA-F0-9]{40})\b'''
+keywords = ["sgp_"]
+
+# Gitleaks has none for this. It is judged by where it connects, never by how the password looks: "password" is
+# one that people use. The CLI leaves for a manual review what connects to a name without a domain, such as "db"
+[[rules]]
+id = "connection-string-password"
+description = "The password of a database or a message queue, in its connection string"
+regex = '''(?i)\b(?:postgres(?:ql)?|cockroachdb|mysql|mariadb|mongodb|mssql|sqlserver|clickhouse|rediss?|amqps?)(?:\+[a-z0-9_]+)?://[^\s:/@"'`<>]*:([^\s/@"'`]{1,200})@[^\s/"'`?,)\\]+'''
+secretGroup = 1
+keywords = ["postgres", "cockroachdb", "mysql", "mariadb", "mongodb", "mssql", "sqlserver", "clickhouse", "redis", "amqp"]
+
+[[rules.allowlists]]
+description = "Not a password but the place for one: ${PASSWORD}, {password}, <password>, %s, ***"
+regexes = ['''^(?:[$#]?\{.*\}|\$\(.*\)|\$\w+|<.*>|\[.*\]|%\(.*\)s|%[sdv]|\*+)$''']
+
+[[rules.allowlists]]
+description = "This machine"
+regexTarget = "match"
+regexes = ['''(?i)@(?:(?:[^@]+\.)?localhost|127\.[\d.]+|0\.0\.0\.0|\[::1?\]|host\.docker\.internal)(?::\d*)?$''']
+
+[[rules.allowlists]]
+description = "Names and addresses reserved for documents and tests, that nobody can own (RFC 2606, 5737 and 3849)"
+regexTarget = "match"
+regexes = [
+    '''(?i)@(?:[^@]+\.)?(?:example(?:\.(?:com|net|org))?|invalid|test)(?::\d*)?$''',
+    '''(?i)@(?:(?:192\.0\.2|198\.51\.100|203\.0\.113)\.\d+|\[2001:db8:[^\]]*\])(?::\d*)?$''',
+]
+
+[[rules.allowlists]]
+description = "Not an address: a template, a port that is not a number or the syntax of an explanation"
+regexTarget = "match"
+regexes = [
+    '''@[^@]*(?:\{.*\}|\$\w|\$\(|<.*>|%[sdv])[^@]*$''',
+    '''@[^@\[]*:\d*[^\d@][^@]*$''',
+    '''@(?::\d*)?$''',
+    # Brackets that are not those of an IPv6 address, as in host[:port]
+    '''@[^@\[]+\[[^@]*$''', '''@\[[^@\]]*[^@\]0-9a-fA-F:.][^@]*$''', '''@\][^@]*$''',
+]

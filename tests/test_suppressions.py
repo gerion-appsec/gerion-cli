@@ -86,17 +86,6 @@ def test_only_what_cannot_be_a_secret_is_an_example(rule, match, expected):
     assert is_example({"RuleID": rule, "Match": match}) is expected
 
 
-def test_the_retired_rules_are_left_out(monkeypatch):
-    def leak(rule, secret):
-        return {"File": "a.py", "RuleID": rule, "StartLine": 1, "Match": secret, "Secret": secret}
-    commit = "1f0c5b9a7d3e2f4a6b8c0d1e2f3a4b5c6d7e8f90"
-    kept = [leak("sourcegraph-access-token", f"sgp_{commit}"), leak("github-pat", TOKEN)]
-    retired = [leak("generic-api-key", commit), leak("sourcegraph-access-token", commit)]
-    monkeypatch.setattr("gerion_cli.tools.secrets.add_suppressed", lambda *args, **kwargs: retired + kept)
-    monkeypatch.setattr("gerion_cli.tools.secrets._run_gitleaks", lambda *args: [])
-    assert run_secrets_tool(".") == kept
-
-
 @pytest.fixture
 def md5_rule(tmp_path_factory):
     rules = tmp_path_factory.mktemp("rules") / "r.yml"
