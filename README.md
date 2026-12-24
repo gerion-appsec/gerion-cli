@@ -129,7 +129,7 @@ By default Opengrep runs with the rules bundled in the CLI (`gerion_cli/sast_rul
 gerion-rules release): Gerion's own rules plus rules
 imported from GitLab, OpenCTEM, elttam, 0xdea and CodeVigilant, all under MIT or Apache-2.0
 (attribution in `gerion_cli/sast_rules/NOTICE`). They need no network access. The log names
-the version in use (`SAST rules: gerion-rules 0.5.0 (496 rules, bundled)`).
+the version in use (`SAST rules: gerion-rules 0.6.0 (489 rules, bundled)`).
 
 They cover Python, Java, JavaScript, TypeScript, Go, C#, PHP (mainly WordPress), Scala, C and C++.
 If the project has code in a language without rules, such as Kotlin or Ruby, the scan warns
@@ -168,6 +168,28 @@ uv run gerion cbom-scan [CODE_PATH] [OPTIONS]
 ### SCA
 
 The SCA scan uses OSV-Scanner with the `--no-resolve` flag. This disables dynamic/estimated dependency resolution for open manifests (like `requirements.txt`) to prevent false positives caused by resolving to the minimum compatible versions of transitive dependencies. For projects utilizing lockfiles (such as `poetry.lock`, `package-lock.json`, etc.), transitive dependencies are still fully analyzed since they are already explicitly declared in the lockfile.
+
+What cannot be checked is said in a warning; it does not change the exit code:
+
+- **A manifest without its lockfile.** `package.json`, `pyproject.toml`, `Pipfile`, `Cargo.toml`, `Gemfile`, `composer.json` and `build.gradle` only have ranges, so the scanner does not read them. Commit the lockfile. One that git ignores is not read either.
+- **A dependency without an exact version**, such as `django` or `django>=3.2,<4` in `requirements.txt`, or one of a `pom.xml` that takes its version from a parent.
+
+With only a minimum, such as `django>=2.0`, the version checked is the minimum. If the version is not one (`LATEST`, `[13.0.1,)`), the findings say "version not checked" and keep their severity.
+
+### What does not count
+
+Some findings are marked with `ignored` in the JSON output and sent to the platform, but they are not in the table, Markdown or
+SARIF, and `--fail-on` leaves them out:
+
+| `ignored` | Reason |
+|---|---|
+| `suppressed` | The repository hides it, with a comment (`gitleaks:allow`, `nosem`, `kics-scan ignore`) or an ignore file |
+| `review` | A rule made for a manual review, with a severity below high |
+| `informative` | KICS reports it only as information |
+| `example` | The header of a private key without a key |
+
+Secrets are found by the known format of each provider. A password without one, such as that of a database URL, is not found
+by the secrets scan.
 
 ### Finding ids
 
@@ -224,7 +246,7 @@ A project with nothing to scan (for example no dependency manifests for SCA) is 
 
 ### Report
 
-Fetches findings from the API Gateway and renders a report:
+Says what to do in a branch, with what the platform has stored:
 
 ```sh
 uv run gerion report [PATH] [OPTIONS]
@@ -235,14 +257,22 @@ uv run gerion report [PATH] [OPTIONS]
 | `--repo` | `-r` | Override repository name filter |
 | `--branch` | `-b` | Override branch name filter |
 | `--type` | `-t` | Filter by scan type: `SAST`, `SCA`, `IaC`, `SECRETS` |
-| `--severity` | `-s` | Minimum severity: `CRITICAL`, `HIGH`, `MEDIUM`, `LOW` |
+| `--severity` | `-s` | Describe the tasks from this severity up: `CRITICAL`, `HIGH`, `MEDIUM`, `LOW`. With `--view findings`, only that severity |
 | `--format` | `-f` | Report format: `text`, `json`, `markdown`, `pdf` (default: `text`) |
+| `--view` | — | `tasks` or `findings` (default: `tasks`, and `findings` with `--format json`) |
 | `--output-file` | `-o` | Write report to file |
 | `--active-only` / `--all` | — | Include only active findings (default: `--active-only`) |
 | `--include-description` / `--no-description` | — | Include finding descriptions (default: on) |
 | `--include-mitigation` / `--no-mitigation` | — | Include remediation guidance (default: on) |
 | `--api-url` | `-u` | Gerion API Gateway base URL |
-| `--api-key` | `-k` | M2M API key |
+| `--api-key` | `-k` | M2M API key, with the permission `read:findings` |
+
+A **task** is a set of findings that are fixed at once: an upgrade that closes several vulnerabilities, or one rule in
+several files. Each one has the reason, the fix, every place and how much of it is already fixed. The report also gives
+the score, what does not count and the last scans.
+
+- `--view tasks --format json` gives the tasks with the ids of their findings, for a script or an AI agent.
+- It needs a platform with `/api/v1/reporting/tasks` (Data API and gateway 2.5.0). An older one gives the findings, with a warning.
 
 ---
 

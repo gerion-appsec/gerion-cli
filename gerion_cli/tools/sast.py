@@ -8,6 +8,7 @@ from typing import Any
 
 from gerion_cli.core import info, warning
 from gerion_cli.tools._runner import ToolError, path_arg, run_tool
+from gerion_cli.tools.suppressions import SUPPRESSED, add_suppressed, has_file
 
 BUNDLED_RULES_DIR = Path(__file__).resolve().parent.parent / "sast_rules"
 BUNDLED_RULES_FILE = BUNDLED_RULES_DIR / "rules.json"
@@ -94,6 +95,7 @@ def _name_bundled_rules(results: list[dict[str, Any]], code_path: str) -> None:
         item["check_id"] = rule["id"]
         item["title"] = rule["title"]
         item["mitigation"] = rule["fix"]
+        item["review"] = rule.get("review", False)
         item["previous_check_id"] = ".".join([prefix, rule["dir"].replace("/", "."), rule["id"]])
         item["previous_path"] = _previous_path(item["path"], code_path)
 
@@ -116,6 +118,30 @@ def _warn_languages_without_rules(scanned: list[str]) -> None:
         warning(f"SAST has no rules for {languages}: that code was not analysed.")
 
 
+def _run_opengrep(code_path: str, config: str, timeout: int, *options: str) -> dict[str, Any]:
+    # Without --error, opengrep exits 0 with or without findings; non-zero is a
+    # failure (e.g. 2 when the rules cannot be fetched or the path does not exist).
+    data = run_tool(
+        "opengrep",
+        lambda report_path: [
+            "opengrep", "scan",
+            "--config", config,
+            "--json",
+            "--output", report_path,
+            "--disable-nosem",  # what has the comment comes with is_ignored
+            *options,
+            path_arg(code_path),
+        ],
+        timeout=timeout,
+    )
+    if not isinstance(data, dict):
+        raise ToolError("opengrep wrote an unexpected report (expected a JSON object).")
+    for result in data.get("results") or []:
+        if result["extra"].get("is_ignored"):
+            result["ignored"] = SUPPRESSED
+    return data
+
+
 def run_sast_tool(code_path: str, timeout: int = 180, rules: str | None = None) -> list[dict[str, Any]]:
     """
     Run SAST scan using Opengrep.
@@ -129,22 +155,15 @@ def run_sast_tool(code_path: str, timeout: int = 180, rules: str | None = None) 
         list: opengrep results. Raises ToolError on failure.
     """
     config = resolve_rules_config(rules)
-    # Without --error, opengrep exits 0 with or without findings; non-zero is a
-    # failure (e.g. 2 when the rules cannot be fetched or the path does not exist).
-    data = run_tool(
-        "opengrep",
-        lambda report_path: [
-            "opengrep", "scan",
-            "--config", config,
-            "--json",
-            "--output", report_path,
-            path_arg(code_path),
-        ],
-        timeout=timeout,
-    )
-    if not isinstance(data, dict):
-        raise ToolError("opengrep wrote an unexpected report (expected a JSON object).")
+    data = _run_opengrep(code_path, config, timeout)
     results = data.get('results') or []
+    if has_file(code_path, ".semgrepignore"):
+        # With another name for that file, Opengrep only leaves out what it does by default
+        results = add_suppressed(
+            "Opengrep", results,
+            lambda: _run_opengrep(code_path, config, timeout, "--semgrepignore-filename", ".gerion-none").get("results") or [],
+            key=lambda result: (result["path"], result["check_id"], result["start"]["line"], result["start"]["col"]),
+        )
     if config == str(BUNDLED_RULES_FILE):
         _name_bundled_rules(results, code_path)
         _warn_languages_without_rules((data.get("paths") or {}).get("scanned") or [])

@@ -2,7 +2,7 @@
 
 ## Identity and boundaries
 
-**Project:** Gerion CLI 2.2.1 (see `pyproject.toml`).
+**Project:** Gerion CLI 2.3.0 (see `pyproject.toml`).
 **Runtime:** Python 3.12+; container Python 3.13.
 **Purpose:** Orchestrate SAST, SCA, Secrets and IaC scanners, normalize findings,
 collect repository/CI metadata, render output and submit scans to the API Gateway.
@@ -47,7 +47,7 @@ variables must be exported by the shell or CI, not automatically loaded from `.e
 |---------|---------|-----------------------------|
 | Gitleaks | 8.30.1 | `gitleaks dir PATH --exit-code 0 -f json -r REPORT` |
 | Opengrep | 2.2.0 | `opengrep scan --config <bundled gerion_cli/sast_rules/rules.json \| auto with --sast-rules registry \| path> --json --output REPORT PATH` |
-| OSV-Scanner | 2.7.1 | `osv-scanner scan --no-resolve --format json --output-file REPORT -r PATH` |
+| OSV-Scanner | 2.7.1 | `osv-scanner scan --no-resolve --all-packages --format json --output-file REPORT -r PATH` |
 | KICS | 2.2.3 | `kics scan --path PATH --output-path DIR --output-name NAME --report-formats json --ignore-on-exit results --no-color --ci` |
 | gerion-cbom | 0.9.0 | `gerion-cbom scan PATH -q -o REPORT`, then `gerion-cbom check REPORT -p nist-ir-8547 -f json -o VERDICTS` |
 
@@ -171,9 +171,9 @@ connect timeout 10 seconds. HTTPS uses verified certificates; `GERION_CA_BUNDLE`
 accepts a CA file or hashed certificate directory. Plain HTTP to a non-loopback
 host warns. API key text must not appear in logs.
 
-`report` fetches `GET /api/v1/reporting/findings`, with repository/branch/type/
-severity/activity filters and a limit of 1000. At that limit it warns that results
-may be truncated. Formats: text, JSON, Markdown, PDF; PDF requires `--output-file`.
+`report` fetches `GET /api/v1/reporting/tasks` in pages of 200 (`--view tasks`, the default except with JSON). On a
+404, an older platform, it warns and uses `GET /api/v1/reporting/findings`, as `--view findings` does, with a limit
+of 1000; at that limit it warns that results may be truncated. Formats: text, JSON, Markdown, PDF; PDF requires `--output-file`.
 
 ## Container and Premium
 

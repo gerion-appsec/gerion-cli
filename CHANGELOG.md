@@ -1,5 +1,48 @@
 # Changelog
 
+## 2.3.0 — 2026-12-24
+
+- **`gerion report` says what to do.** It lists tasks, the findings that are fixed at once, instead of one row for each
+  finding: the reason, the fix, every place, what is already fixed, the score, what does not count and the last scans.
+  It needs a platform with `/reporting/tasks`; with an older one it warns and gives the findings, as before.
+  `--view findings` gives them always. **The JSON report is still the list of findings**: use `--view tasks` for the
+  tasks, with the ids of their findings.
+- The report also says when the platform has no scans of that branch, which looked like a clean one, and a clean branch
+  gets its file too. `--severity` describes from that severity up, as its help said. The progress messages no longer go
+  to the standard output, so `gerion report -f json > file` is only JSON.
+- **What the repository hides is reported.** A comment (`gitleaks:allow`, `nosem`, `kics-scan ignore`) or an ignore
+  file (`.gitleaks.toml`, `.gitleaksignore`, `.semgrepignore`, `osv-scanner.toml`, `kics.config`) no longer makes a
+  finding disappear, which the platform took as a repair. The CLI says how many there are and in which files, and
+  sends them with `ignored: "suppressed"`. They do not count for `--fail-on`, nor appear in the table, Markdown or SARIF.
+- **The generic rule for secrets (`generic-api-key`) is no longer used.** It took any text next to a word such as "key"
+  or "token" for a secret, and it was nearly always wrong. The rules for the keys of each provider, private keys and
+  tokens stay. A real password or key without a known format is no longer found by it.
+- Any 40 hexadecimal digits near the word "sourcegraph", such as a git commit, are no longer called a Sourcegraph token.
+- **What only asks for a manual review does not count.** Some SAST rules, most of them of C and C++, are made for an audit
+  or are seldom right, and they say so. With a severity below high, their findings are marked `ignored: "review"`: they
+  are in the JSON output and in the platform, but not in the table, the reports or `--fail-on`. The same for the generic
+  passwords of KICS in a CI pipeline, in a comment, in a JSON file that deploys nothing or that are a variable.
+- **What KICS reports only as information keeps that severity and does not count.** It was raised to low. Its findings are
+  now `severity: "INFO"` and `ignored: "informative"`: in the JSON output and the platform, not in the table or `--fail-on`.
+- The bundled SAST rules are gerion-rules 0.6.0: 489 rules, without 7 that KICS or Gitleaks repeat. An action given as a
+  whole URL, as in Forgejo and Gitea, has to be pinned too.
+- KICS no longer repeats what Gitleaks or the SAST rules say: the keys of AWS, Slack, Teams, Stripe, Google and SendGrid,
+  whole private keys and unpinned actions. Its generic API key is out too. Its generic passwords, tokens, secrets and
+  private keys stay.
+- The header of a private key without a key, as in the code that reads one, is marked `ignored: "example"` and does not
+  count. A value is never judged by how it looks: "test" can be a real password.
+- **If a script counts the findings of the JSON output,** leave out those with `ignored`.
+- **If you upload results,** update the platform first: an older one shows the hidden findings as any other, and takes
+  those of the generic rule as fixed.
+- **The CLI says which dependencies it could not check.** Before, a `package.json`, `pyproject.toml`, `Cargo.toml`,
+  `Gemfile`, `composer.json`, `Pipfile` or `build.gradle` without its lockfile gave no findings and no warning, and so
+  did a dependency without an exact version, such as `django>=3.2,<4`. The same for `Package.swift`, `pubspec.yaml` and
+  `mix.exs`, and for `build.sbt`, that the scanner cannot read.
+- If the version of a vulnerable dependency is not one, such as `LATEST` or `[13.0.1,)`, the title says
+  "version not checked". Its severity does not change and it counts.
+- A repository with one of those ignore files is scanned twice with that scanner, and secrets always are. If the second
+  scan fails, the CLI warns and gives the result of the first.
+
 ## 2.2.1 — 2026-12-23
 
 - The bundled SAST rules are gerion-rules 0.5.0, without 37 PHP and WordPress rules. 33 of them say that they come from

@@ -170,7 +170,7 @@ def scan_all(
         f"Completed scans: {', '.join(succeeded) or 'none'}\n"
         f"Failed scans: {', '.join(failed) or 'none'}\n"
         f"Failed uploads: {', '.join(upload_failed) or 'none'}\n"
-        f"Total findings: {len(all_findings)}\n"
+        f"Total findings: {sum(not finding.get('ignored') for finding in all_findings)}\n"
         f"Cryptographic assets: {len(cbom.inventory['assets']) if cbom else 'N/A'}\n"
         f"Total duration: {total_duration}s",
         "red" if failed or upload_failed else "green"

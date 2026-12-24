@@ -169,7 +169,7 @@ def test_output_tail_strips_escapes_and_truncates():
 
 @pytest.mark.parametrize(("exit_code", "report", "expected"), [
     ("0", '{"results": []}', []),
-    ("1", '{"results": [{"packages": []}]}', [{"packages": []}]),
+    ("1", '{"results": [{"packages": [{"vulnerabilities": [1]}]}]}', [{"packages": [{"vulnerabilities": [1]}]}]),
     ("128", "", []),
 ])
 def test_osv_exit_codes(fake_tool, monkeypatch, exit_code, report, expected):

@@ -1,21 +1,40 @@
 from datetime import datetime
 from enum import Enum
+from typing import Any
 
 import typer
 from rich.console import Console
 from rich.markup import escape
+from rich.padding import Padding
 from rich.table import Table
+from rich.text import Text
 
 from gerion_cli.core.config import CLIENT_ID
 from gerion_cli.core.logging import LogLevel, debug, error, info, set_log_level, success, warning
 from gerion_cli.core.metadata import get_metadata
 from gerion_cli.core.types import SecretString
 from gerion_cli.output.formats import markdown_cell
+from gerion_cli.output.task_report import (
+    as_pdf_findings,
+    facts,
+    places,
+    summary_lines,
+    task_title,
+    tasks_to_markdown,
+    why_lines,
+)
 
 console = Console()
+# Apart from the report, that can go to a file or to another program
+progress = Console(stderr=True)
 
 # Maximum number of findings requested from the API in one report.
 REPORT_LIMIT = 1000
+# Tasks of each request, and the places of one that a terminal shows.
+TASKS_PAGE = 200
+PLACES_IN_TEXT = 10
+
+SEVERITY_COLORS = {"CRITICAL": "bold red", "HIGH": "red", "MEDIUM": "yellow", "LOW": "blue", "INFO": "dim"}
 
 class ReportFormat(str, Enum):  # noqa: UP042
     JSON = "json"
@@ -23,18 +42,25 @@ class ReportFormat(str, Enum):  # noqa: UP042
     TEXT = "text"
     PDF = "pdf"
 
+
+class ReportView(str, Enum):  # noqa: UP042
+    TASKS = "tasks"
+    FINDINGS = "findings"
+
+
 def report(
     path: str = typer.Argument(".", help="Path to the code directory", show_default=True),
     repo: str | None = typer.Option(None, "--repo", "-r", help="Override repository name"),
     branch: str | None = typer.Option(None, "--branch", "-b", help="Override branch name"),
     scan_type: str | None = typer.Option(None, "--type", "-t", help="Filter by scan type (SAST, SCA, IAC, SECRETS)"),
-    severity: str | None = typer.Option(None, "--severity", "-s", help="Filter by minimum severity (CRITICAL, HIGH, MEDIUM, LOW)"),
+    severity: str | None = typer.Option(None, "--severity", "-s", help="Describe the tasks from this severity up (CRITICAL, HIGH, MEDIUM, LOW). With --view findings, only that severity"),
     format: ReportFormat = typer.Option(ReportFormat.TEXT, "--format", "-f", help="Output format (text, json, markdown, pdf)"),
+    view: ReportView | None = typer.Option(None, "--view", help="tasks: what is fixed at once, with the reason, the fix and the places. findings: one by one. Default: tasks, and findings with --format json"),
     output_file: str | None = typer.Option(None, "--output-file", "-o", help="Output file path"),
     api_url: str | None = typer.Option(None, "--api-url", "-u", envvar="GERION_API_URL", help="API Gateway URL"),
     client_id: str = typer.Option(None, "--client-id", "-i", envvar="GERION_CLIENT_ID", help=f"Client ID for API authentication (default: {CLIENT_ID})"),
     api_key: str = typer.Option(None, "--api-key", "-k", envvar="GERION_API_KEY", hide_input=True, help="M2M API key for authentication"),
-    active_only: bool = typer.Option(True, "--active-only/--all", help="Only show active findings (default) or all including mitigated/FP"),
+    active_only: bool = typer.Option(True, "--active-only/--all", help="Only what is open (default) or all, including mitigated and false positives"),
     include_description: bool = typer.Option(True, "--include-description/--no-description", help="Include finding descriptions (default: True)"),
     include_mitigation: bool = typer.Option(True, "--include-mitigation/--no-mitigation", help="Include remediation/mitigation advice (default: True)"),
     log_level: LogLevel = typer.Option(LogLevel.INFO, "--log-level", "-l", help="Set the logging level"),
@@ -67,7 +93,7 @@ def report(
         raise typer.Abort()
 
 
-    with console.status("[bold green]Authenticating..."):
+    with progress.status("[bold green]Authenticating..."):
         jwt_token = authenticate_with_api(effective_api_url, effective_client_id, api_key_string)
 
     if not jwt_token:
@@ -83,35 +109,43 @@ def report(
 
     info(f"Generating report for: {current_repo} ({current_branch})")
 
-    # 2. Fetch Findings
+    if view is None:
+        view = ReportView.FINDINGS if format == ReportFormat.JSON else ReportView.TASKS
+
+    # 2. Fetch
     filters = {
         "repository_name": current_repo if current_repo != "local" else None,
         "branch_name": current_branch if current_branch != "local" else None,
         "scan_type": scan_type,
-        "severity": severity,
-        "is_active": True if active_only else None,
-        "limit": REPORT_LIMIT
     }
 
-    # Filter out None values
-    params = {k: v for k, v in filters.items() if v is not None}
+    # URL and TLS settings were validated by authenticate_with_api().
+    with (
+        progress.status("[bold green]Fetching the report..."),
+        httpx.Client(
+            base_url=f"{check_api_url(effective_api_url)}/api/v1/reporting/", verify=ssl_verify(), timeout=HTTP_TIMEOUT,
+            headers={"Authorization": f"Bearer {jwt_token}"},
+        ) as client,
+    ):
+        tasks = None
+        try:
+            if view == ReportView.TASKS:
+                tasks = _fetch_tasks(client, filters | {
+                    "min_severity": severity and severity.upper(), "open_only": active_only, "limit": TASKS_PAGE,
+                })
+                if tasks is None:
+                    warning("This platform does not give tasks yet: the report lists the findings one by one.")
+            if tasks is None:
+                findings = _fetch(client, "findings", filters | {
+                    "severity": severity, "is_active": True if active_only else None, "limit": REPORT_LIMIT,
+                })
+        except httpx.HTTPError as e:
+            error(f"Error fetching report data: {str(e)}")
+            raise typer.Abort() from None
 
-    try:
-        # URL and TLS settings were validated by authenticate_with_api().
-        with (
-            console.status("[bold green]Fetching findings..."),
-            httpx.Client(verify=ssl_verify(), timeout=HTTP_TIMEOUT) as client,
-        ):
-            response = client.get(
-                f"{check_api_url(effective_api_url)}/api/v1/reporting/findings",
-                params=params,
-                headers={"Authorization": f"Bearer {jwt_token}"},
-            )
-            response.raise_for_status()
-            findings = response.json()
-    except Exception as e:
-        error(f"Error fetching report data: {str(e)}")
-        raise typer.Abort() from None
+    if tasks is not None:
+        _write_tasks(tasks, current_repo, current_branch, format, output_file, include_description, include_mitigation, active_only)
+        return
 
     if not findings:
         warning("No findings found for the specified filters.")
@@ -156,14 +190,94 @@ def report(
 
     elif format == ReportFormat.PDF:
         if not output_file:
-            error("PDF format requires an output file path.")
-            info("Please provide one using the --output-file / -o flag.")
-            raise typer.Abort()
+            _abort_pdf_without_file()
         generate_pdf_report(findings, current_repo, current_branch, output_file, include_description, include_mitigation, active_only)
     else:
         error(f"Unsupported format '{format}'.")
         info("Supported formats are: text, json, markdown, pdf")
         raise typer.Abort()
+
+def _fetch(client, path: str, params: dict) -> Any:
+    response = client.get(path, params={k: v for k, v in params.items() if v is not None})
+    response.raise_for_status()
+    return response.json()
+
+
+def _fetch_tasks(client, params: dict) -> dict[str, Any] | None:
+    """Every page in one report. None if the platform is older than this endpoint."""
+    import httpx
+
+    try:
+        report = _fetch(client, "tasks", params)
+        while len(report["described"]) < report["total"]:
+            page = _fetch(client, "tasks", params | {"offset": len(report["described"])})["described"]
+            if not page:  # Something was fixed meanwhile
+                break
+            report["described"] += page
+    except httpx.HTTPStatusError as e:
+        if e.response.status_code == httpx.codes.NOT_FOUND:
+            return None
+        raise
+    return report
+
+
+def _write_tasks(report, repo, branch, format, output_file, include_description, include_mitigation, active_only):
+    if not report["branches"]:
+        warning(f"The platform has no scans of {repo} ({branch}). Check --repo and --branch.")
+        return
+    if format == ReportFormat.PDF:
+        if not output_file:
+            _abort_pdf_without_file()
+        generate_pdf_report(
+            as_pdf_findings(report, include_mitigation), repo, branch, output_file, include_description, include_mitigation,
+            active_only, noun="Task", stats=report["severities"], summary=summary_lines(report),
+        )
+        return
+    if format == ReportFormat.TEXT and not output_file:
+        display_tasks(report, repo, branch, include_description, include_mitigation)
+        return
+    if format == ReportFormat.JSON:
+        import json
+        content = json.dumps(report, indent=2)
+    else:
+        date = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+        content = tasks_to_markdown(report, repo, branch, date, include_description, include_mitigation)
+    if output_file:
+        _write_report(output_file, content)
+        success(f"Report saved to {output_file}")
+    else:
+        print(content)
+
+
+def display_tasks(report, repo, branch, include_description, include_mitigation):
+    def show(text: str, indent: int = 0, style: str = "") -> None:
+        # Every value comes from scanned repositories: it is never read as Rich markup
+        console.print(Padding(Text(text, style=style), (0, 0, 0, indent)))
+
+    show(f"Security report: {repo} ({branch})", style="bold")
+    for name, value in summary_lines(report):
+        show(f"{name}: {value}")
+    for number, task in enumerate(report["described"], 1):
+        console.print()
+        severity = task["severity"]
+        console.print(Text.assemble(f"{number}. ", (severity, SEVERITY_COLORS.get(severity, "")), "  ", (task_title(task), "bold")))
+        show(" · ".join(facts(task)), 3, "dim")
+        if include_description:
+            for line in why_lines(task):
+                show(line, 3)
+        if include_mitigation and task.get("mitigation"):
+            show(f"Fix: {task['mitigation']}", 3, "green")
+        for place in places(task, include_mitigation, PLACES_IN_TEXT):
+            show(place, 5)
+    if not report["tasks"]:
+        success("Nothing to do.")
+
+
+def _abort_pdf_without_file():
+    error("PDF format requires an output file path.")
+    info("Please provide one using the --output-file / -o flag.")
+    raise typer.Abort()
+
 
 def _write_report(output_file: str, content: str) -> None:
     try:
@@ -185,17 +299,9 @@ def display_text_report(findings, repo, branch, include_description, include_mit
     table.add_column("Title")
     table.add_column("File")
 
-    severity_colors = {
-        "CRITICAL": "bold red",
-        "HIGH": "red",
-        "MEDIUM": "yellow",
-        "LOW": "blue",
-        "INFO": "dim"
-    }
-
     for f in findings:
         sev = str(f.get("severity") or "UNKNOWN").upper()
-        color = severity_colors.get(sev, "white")
+        color = SEVERITY_COLORS.get(sev, "white")
 
         row_data = [escape(str(f.get("finding_id", "N/A")))]
         if not active_only:
@@ -269,7 +375,10 @@ def severity_stats(findings: list[dict]) -> dict[str, int]:
         stats[sev if sev in stats else "UNKNOWN"] += 1
     return stats
 
-def generate_pdf_report(findings, repo, branch, output_path, include_description, include_mitigation, active_only):
+def generate_pdf_report(
+    findings, repo, branch, output_path, include_description, include_mitigation, active_only,
+    noun="Finding", stats=None, summary=(),
+):
     import os
 
     def find_system_fonts():
@@ -356,7 +465,7 @@ def generate_pdf_report(findings, repo, branch, output_path, include_description
         from fpdf.enums import XPos, YPos
 
         # Calculate summary statistics
-        stats = severity_stats(findings)
+        stats = stats or severity_stats(findings)
 
         class GerionPDF(FPDF):
             def __init__(self, *args, **kwargs):
@@ -436,8 +545,16 @@ def generate_pdf_report(findings, repo, branch, output_path, include_description
         pdf.cell(col_width, 6, ' Report Scope:', 0)
         pdf.set_font('helvetica', '', 9)
         pdf.set_text_color(51, 65, 85)
-        scope = "Active Findings Only" if active_only else "All Findings (incl. Mitigated/FP)"
+        scope = f"Open {noun}s Only" if active_only else f"All {noun}s (incl. Mitigated/FP)"
         pdf.cell(0, 6, scope, 0, new_x=XPos.LMARGIN, new_y=YPos.NEXT)
+
+        for name, value in summary:
+            pdf.set_font('helvetica', 'B', 9)
+            pdf.set_text_color(71, 85, 105)
+            pdf.cell(col_width, 6, f' {name}:', 0)
+            pdf.set_font('helvetica', '', 9)
+            pdf.set_text_color(51, 65, 85)
+            pdf.multi_cell(0, 6, sanitize_latin1(value), 0, align='L', new_x=XPos.LMARGIN, new_y=YPos.NEXT)
         pdf.ln(8)
 
         # 2. Executive Summary
@@ -445,7 +562,7 @@ def generate_pdf_report(findings, repo, branch, output_path, include_description
         pdf.set_draw_color(226, 232, 240)
         pdf.set_font('helvetica', 'B', 11)
         pdf.set_text_color(30, 41, 59)
-        pdf.cell(0, 9, ' Findings Summary', new_x=XPos.LMARGIN, new_y=YPos.NEXT, fill=True, border='B')
+        pdf.cell(0, 9, f' {noun}s Summary', new_x=XPos.LMARGIN, new_y=YPos.NEXT, fill=True, border='B')
         pdf.ln(4)
 
         # Grid for summary boxes
@@ -502,11 +619,14 @@ def generate_pdf_report(findings, repo, branch, output_path, include_description
             stype = sanitize_latin1(f.get("scan_type", "N/A"))
             title = sanitize_latin1(f.get("title", "N/A"))
             fid = f.get("finding_id", "N/A")  # noqa: F841
-            location = sanitize_latin1(f"{f.get('file_path', 'N/A')}:{f.get('line_number', '')}")
+            locations = f.get("locations") or [f"{f.get('file_path', 'N/A')}:{f.get('line_number', '')}"]
 
             import textwrap
 
-            loc_lines = textwrap.wrap(location, width=75, break_long_words=True)
+            loc_lines = [
+                line for location in locations
+                for line in textwrap.wrap(sanitize_latin1(location), width=75, break_long_words=True)
+            ]
             if not loc_lines: loc_lines = [""]  # noqa: E701
 
             desc_lines = []
@@ -553,7 +673,7 @@ def generate_pdf_report(findings, repo, branch, output_path, include_description
             pdf.set_fill_color(248, 250, 252) # Soft Slate-50
             pdf.set_font('helvetica', 'B', 9.5)
             pdf.set_text_color(30, 41, 59) # Slate-800
-            pdf.cell(0, 8, f" Finding #{i}: {title}", new_x=XPos.LMARGIN, new_y=YPos.NEXT, fill=True, border='TLR')
+            pdf.cell(0, 8, f" {noun} #{i}: {title}", new_x=XPos.LMARGIN, new_y=YPos.NEXT, fill=True, border='TLR')
 
             # Metadata row inside the box
             pdf.set_text_color(71, 85, 105) # Slate-600

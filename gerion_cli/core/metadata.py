@@ -62,6 +62,16 @@ def find_git_repo(path):
     return None
 
 
+def list_repository_files(code_path) -> list[str] | None:
+    """The files in a directory that git does not ignore, or None if it is not in a repository."""
+    if not os.path.isdir(code_path):
+        return None
+    names = _git(code_path, "ls-files", "-z", "--cached", "--others", "--exclude-standard")
+    if names is None:
+        return None
+    return [os.path.join(code_path, name) for name in names.split("\0") if name]
+
+
 def get_scan_root(code_path) -> str:
     """
     Directory that the paths of the findings are relative to, so they do not depend on

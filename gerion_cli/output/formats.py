@@ -103,7 +103,7 @@ def save_as_markdown(results: dict[str, Any], filename: str):
 def generate_markdown_content(results: dict[str, Any]) -> str:
     """Generate Markdown content from results."""
     metadata = results.get('metadata', {})
-    findings = results.get('findings', [])
+    findings = [finding for finding in results.get('findings', []) if not finding.get('ignored')]
 
     # Determine scan type from findings
     scan_type = "Security"
@@ -291,7 +291,7 @@ def _as_list(value: Any) -> list:
 def generate_sarif_content(results: dict[str, Any]) -> dict[str, Any]:
     """Generate SARIF 2.1.0 content from results."""
     metadata = results.get('metadata', {})
-    findings = results.get('findings', [])
+    findings = [finding for finding in results.get('findings', []) if not finding.get('ignored')]
 
     # Scan type from metadata ('All' for scan-all), else from the findings
     scan_type = metadata.get('scan_type') or "Security"

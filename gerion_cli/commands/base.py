@@ -1,4 +1,5 @@
 import time
+from collections import Counter
 from collections.abc import Callable
 from functools import cache
 from importlib.metadata import entry_points
@@ -23,6 +24,7 @@ from gerion_cli.core import (
 )
 from gerion_cli.output import findings_table, resolve_file_format, save_to_file
 from gerion_cli.tools import ToolError
+from gerion_cli.tools.suppressions import EXAMPLE, INFORMATIVE, REVIEW, SUPPRESSED
 
 FAIL_ON_OPTION = typer.Option(
     None, "--fail-on", envvar="GERION_FAIL_ON", case_sensitive=False,
@@ -39,11 +41,32 @@ _SEVERITY_RANK = {"CRITICAL": 4, "HIGH": 3, "MEDIUM": 2, "LOW": 1}
 
 
 def count_findings_at_or_above(findings: list[dict[str, Any]], threshold: FailOn) -> int:
-    """Findings whose severity is >= threshold; unknown or missing severities count as LOW."""
+    """Findings that count with severity >= threshold; unknown or missing severities are LOW."""
     minimum = _SEVERITY_RANK[threshold.upper()]
     return sum(
-        _SEVERITY_RANK.get(str(finding.get("severity") or "").upper(), 1) >= minimum for finding in findings
+        _SEVERITY_RANK.get(str(finding.get("severity") or "").upper(), 1) >= minimum
+        for finding in findings if not finding.get("ignored")
     )
+
+
+def report_ignored(findings: list[dict[str, Any]]) -> int:
+    """Say what is left out of the tables, the reports and --fail-on, and return how many findings do count."""
+    reasons = Counter(finding.get("ignored") for finding in findings)
+    if reasons[SUPPRESSED]:
+        files = Counter(finding["file_path"] for finding in findings if finding.get("ignored") == SUPPRESSED)
+        shown = ", ".join(f"{path} ({n})" for path, n in files.most_common(5))
+        more = f" and {len(files) - 5} more files" if len(files) > 5 else ""
+        warning(f"The repository hides {reasons[SUPPRESSED]} finding(s), with comments or ignore files: {shown}{more}. "
+                "They do not count, and the JSON output and the platform show them.")
+    if reasons[EXAMPLE]:
+        info(f"{reasons[EXAMPLE]} match(es) that look like secrets are the header of a key without the key: they do not count.")
+    if reasons[REVIEW]:
+        info(f"{reasons[REVIEW]} finding(s) are places to review by hand, of rules made for an audit or passwords outside "
+             "of a deployment: they do not count, and the JSON output and the platform show them.")
+    if reasons[INFORMATIVE]:
+        info(f"{reasons[INFORMATIVE]} finding(s) are only informative for KICS: they do not count, and the JSON output and "
+             "the platform show them.")
+    return reasons[None]
 
 
 def finish_scan(
@@ -143,13 +166,14 @@ def build_results(
                 warning(f"Enricher failed: {e}")
 
     results = {'metadata': metadata, 'findings': findings}
+    counted = report_ignored(findings)
 
     panel(
         f"{scan_type} Scan Summary",
         f"Repository: {metadata['repository_name']}\n"
         f"Branch: {metadata['branch_name']}\n"
         f"Commit: {metadata['commit_hash'][:8] if metadata['commit_hash'] else 'N/A'}\n"
-        f"Findings: {len(results['findings'])}\n"
+        f"Findings: {counted}\n"
         f"Duration: {metadata['scan_duration']}s",
         "blue"
     )
