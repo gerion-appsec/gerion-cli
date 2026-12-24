@@ -30,7 +30,7 @@ class _FakeClient:
     def __exit__(self, *exc):
         return False
 
-    def get(self, url, params, headers):
+    def get(self, url, params):
         assert params["limit"] == REPORT_LIMIT
         return _FakeResponse(self._data)
 
@@ -45,7 +45,7 @@ def _run_report(monkeypatch, tmp_path, findings):
     report_module.report(
         path=str(tmp_path), repo="r", branch="b", scan_type=None, severity=None, format=ReportFormat.JSON,
         output_file=str(output), api_url="https://api.test", client_id=None, api_key="k",
-        active_only=True, include_description=True, include_mitigation=True, log_level="info",
+        active_only=True, include_description=True, include_mitigation=True, log_level="info", view=None,
     )
     return warnings, json.loads(output.read_text())
 
@@ -71,16 +71,16 @@ def test_report_sends_the_active_filter_the_api_understands(monkeypatch, tmp_pat
     sent = {}
 
     class _RecordingClient(_FakeClient):
-        def get(self, url, params, headers):
+        def get(self, url, params):
             sent.update(params)
-            return super().get(url, params, headers)
+            return super().get(url, params)
 
     monkeypatch.setattr("gerion_cli.api.auth.authenticate_with_api", lambda *a: "jwt")
     monkeypatch.setattr("httpx.Client", lambda **kw: _RecordingClient([{"finding_id": "1"}]))
     report_module.report(
         path=str(tmp_path), repo="r", branch="b", scan_type=None, severity=None, format=ReportFormat.JSON,
         output_file=str(tmp_path / "r.json"), api_url="https://api.test", client_id=None, api_key="k",
-        active_only=active_only, include_description=True, include_mitigation=True, log_level="info",
+        active_only=active_only, include_description=True, include_mitigation=True, log_level="info", view=None,
     )
     assert "active_only" not in sent
     assert {k: v for k, v in sent.items() if k == "is_active"} == expected
