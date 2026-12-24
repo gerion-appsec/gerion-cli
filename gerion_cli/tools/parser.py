@@ -228,6 +228,17 @@ def _extract_severity_for_vuln(vuln: dict, pkg_name: str, pkg_ecosystem: str) ->
 
 
 # Tools parsing functions
+# An old Sourcegraph token is 40 hexadecimal digits: so is any git commit, and nothing tells them apart
+_COMMIT_LIKE = re.compile(r"[0-9a-fA-F]{40}")
+
+
+def _secret_kind(rule_id: str, secret: str) -> str:
+    """The rule to name in the title. The key of a provider counts even in tests, so it has to be one."""
+    if rule_id == "sourcegraph-access-token" and _COMMIT_LIKE.fullmatch(secret):
+        return "generic-api-key"
+    return rule_id
+
+
 def parse_secrets_tool_output(output, metadata, root=None):
     """
     Parses the output of a secrets tool and formats it as a set of findings.
@@ -265,7 +276,7 @@ def parse_secrets_tool_output(output, metadata, root=None):
         if finding_id not in seen_finding_ids:
             result = {
                 **ids,
-                'title': f"Hard coded secret: {rule_id}",
+                'title': f"Hard coded secret: {_secret_kind(rule_id, str(secret_value))}",
                 'description': description,
                 # Use redacted secret in mitigation advice
                 'mitigation': f"Remove the secret ({redacted_secret}) from the code and rotate it",

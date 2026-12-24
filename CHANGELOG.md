@@ -8,6 +8,8 @@
   sends them with `ignored: "suppressed"`. They do not count for `--fail-on`, nor appear in the table, Markdown or SARIF.
 - Matches that cannot be a secret, the checksum of a file or a value or key cut with dots, are marked
   `ignored: "example"` and do not count either. A value is never judged by how it looks: "test" can be a real password.
+- Any 40 hexadecimal digits near the word "sourcegraph", such as a git commit, were called a Sourcegraph token. They are
+  now a generic key, so in tests they do not count for the platform. The id of the finding does not change.
 - **If a script counts the findings of the JSON output,** leave out those with `ignored`.
 - **If you upload results,** update the platform first: an older one shows the hidden findings as any other.
 - **The CLI says which dependencies it could not check.** Before, a `package.json`, `pyproject.toml`, `Cargo.toml`,
