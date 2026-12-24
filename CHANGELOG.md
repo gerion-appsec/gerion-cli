@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- **`gerion report` says what to do.** It lists tasks, the findings that are fixed at once, instead of one row for each
+  finding: the reason, the fix, every place, what is already fixed, the score, what does not count and the last scans.
+  It needs a platform with `/reporting/tasks`; with an older one it warns and gives the findings, as before.
+  `--view findings` gives them always. **The JSON report is still the list of findings**: use `--view tasks` for the
+  tasks, with the ids of their findings.
+- The report also says when the platform has no scans of that branch, which looked like a clean one, and a clean branch
+  gets its file too. `--severity` describes from that severity up, as its help said. The progress messages no longer go
+  to the standard output, so `gerion report -f json > file` is only JSON.
 - **What the repository hides is reported.** A comment (`gitleaks:allow`, `nosem`, `kics-scan ignore`) or an ignore
   file (`.gitleaks.toml`, `.gitleaksignore`, `.semgrepignore`, `osv-scanner.toml`, `kics.config`) no longer makes a
   finding disappear, which the platform took as a repair. The CLI says how many there are and in which files, and
