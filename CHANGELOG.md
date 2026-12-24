@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 2.3.0 — 2026-12-24
 
 - **`gerion report` says what to do.** It lists tasks, the findings that are fixed at once, instead of one row for each
   finding: the reason, the fix, every place, what is already fixed, the score, what does not count and the last scans.

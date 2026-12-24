@@ -2,7 +2,7 @@
 
 ## Identity and boundaries
 
-**Project:** Gerion CLI 2.2.1 (see `pyproject.toml`).
+**Project:** Gerion CLI 2.3.0 (see `pyproject.toml`).
 **Runtime:** Python 3.12+; container Python 3.13.
 **Purpose:** Orchestrate SAST, SCA, Secrets and IaC scanners, normalize findings,
 collect repository/CI metadata, render output and submit scans to the API Gateway.
@@ -171,9 +171,9 @@ connect timeout 10 seconds. HTTPS uses verified certificates; `GERION_CA_BUNDLE`
 accepts a CA file or hashed certificate directory. Plain HTTP to a non-loopback
 host warns. API key text must not appear in logs.
 
-`report` fetches `GET /api/v1/reporting/findings`, with repository/branch/type/
-severity/activity filters and a limit of 1000. At that limit it warns that results
-may be truncated. Formats: text, JSON, Markdown, PDF; PDF requires `--output-file`.
+`report` fetches `GET /api/v1/reporting/tasks` in pages of 200 (`--view tasks`, the default except with JSON). On a
+404, an older platform, it warns and uses `GET /api/v1/reporting/findings`, as `--view findings` does, with a limit
+of 1000; at that limit it warns that results may be truncated. Formats: text, JSON, Markdown, PDF; PDF requires `--output-file`.
 
 ## Container and Premium
 
