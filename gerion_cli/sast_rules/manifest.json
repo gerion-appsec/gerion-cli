@@ -1,8 +1,8 @@
 {
  "name": "gerion-rules",
- "version": "0.5.0",
- "built": "2026-12-23T21:57:31+00:00",
- "rules": 496,
+ "version": "0.6.0",
+ "built": "2026-12-24T10:34:02+00:00",
+ "rules": 489,
  "sources": [
   {
    "name": "gitlab",
@@ -14,13 +14,13 @@
    "name": "openctem",
    "repo": "https://github.com/openctemio/sast-rules.git",
    "ref": "9077d3549dbd4aefa693ed96c3607f69ed054f9e",
-   "rules": 38
+   "rules": 36
   },
   {
    "name": "elttam",
    "repo": "https://github.com/elttam/semgrep-rules.git",
    "ref": "244268562cc92d33f54b8a60a187df5520f91b26",
-   "rules": 28
+   "rules": 23
   },
   {
    "name": "0xdea",
@@ -52,7 +52,7 @@
   "rules/gerion/python/sqli-request-to-execute.yml": "28696501fa045b78d6fb9a85aad63c66c22316070331e8b2666cc1648d69c0d4",
   "rules/gerion/python/sqli-string-built-query.yml": "a149139e472cb30b419a4662e05bb45878346101e7e921e6b23d1fcbecdf292c",
   "rules/gerion/yaml/github-actions-script-injection.yml": "af1fad7658c1069ece73901a5e4c866920d37f0ab9b362c4ef3f8729b42c6ce1",
-  "rules/gerion/yaml/github-actions-unpinned-action.yml": "47d85c8a362c8ff5b4dc2d0f4ce8d68096fe874775d181c6d5dfae189b890800",
+  "rules/gerion/yaml/github-actions-unpinned-action.yml": "29a1825ee2ba4dab33078b83e98b0b23034427104678ee283436cd5a4877e09a",
   "rules/gerion/yaml/spring-actuator-all-endpoints.yml": "af9baa594d537dd52060c7422c6d5ff7fb33bbd01aed5605341371379045be6e",
   "rules/imported/0xdea/rules/c/argv-envp-access.yaml": "2bf16ed7fcca57a1c0e1b82df50ff0af53de704308e4e54e87c7d2581b31118e",
   "rules/imported/0xdea/rules/c/command-injection.yaml": "2ac421c6e2f13e62ebcff173c0ee4483e64a8307f52b0508c41ab8db045683ab",
@@ -141,11 +141,6 @@
   "rules/imported/elttam/rules/yaml/github-actions/security/save-state.yaml": "6b3c17c4d4448db71c64d244a51672f94ac9a63d153f910992177b6e6412ad8a",
   "rules/imported/elttam/rules/yaml/github-actions/security/set-output.yaml": "8f8134d13cc7b8495c7c1c9dc83e6a259a21317e1e8234c999308560fb0a2019",
   "rules/imported/elttam/rules/yaml/kubernetes/audit/network-policy-ingress-any.yaml": "831905f98342853da60c5bbd5de3155b3121f9b450c3d614258bed3bc59327fe",
-  "rules/imported/elttam/rules/yaml/kubernetes/audit/privileged-container.yaml": "1c489fc95d2c7b6189bb2d1bf54912ac3d63f87b2b4d8c5383b206832b5d087f",
-  "rules/imported/elttam/rules/yaml/kubernetes/security/allow-privilege-escalation.yaml": "b9c2de31a30042501fdade73493a9434b5cdf3148f146bdb1e757fac98d053cf",
-  "rules/imported/elttam/rules/yaml/kubernetes/security/no-security-context.yaml": "4956f975e77047137d4343b7236ec325537a01d4efed9c782d0076c89224eb87",
-  "rules/imported/elttam/rules/yaml/kubernetes/security/run-as-non-root-unsafe-value.yaml": "a60fd4a096b8e33304663a808c1d4e60ef93e1d22fb306258ba3f7dd12a72ee8",
-  "rules/imported/elttam/rules/yaml/kubernetes/security/run-as-non-root.yaml": "ed6be412fc467bd38c6b773f6dc1883241294960cebd141f99c09d1e3c038569",
   "rules/imported/gitlab/csharp/cookies/rule-CookieWithoutHttpOnlyFlag.yml": "15d1bb806b203b2f24be442f8fded252febb564ceb0802b58d32e5dad04d1efc",
   "rules/imported/gitlab/csharp/cookies/rule-CookieWithoutSSLFlag.yml": "77a05991dcb599cafe32492d5628658481b8d44b022ab7f6fb89114f2544f7ec",
   "rules/imported/gitlab/csharp/crypto/rule-WeakCipherAlgorithm.yml": "1a496f4fb21156d6f3da6c022fdfadc24e18c9440d9e9c2df00e1022022a6c52",
@@ -419,8 +414,6 @@
   "rules/imported/gitlab/scala/xxe/rule-XMLRdr.yml": "f2f1a390681dbd659632f32a7163326fe7323cb16e3f79e756f945703a9eba92",
   "rules/imported/gitlab/scala/xxe/rule-XMLStreamRdr.yml": "224b870098af930e69fae5277976a31e65f972e08ca46e94b388cc20029ec29a",
   "rules/imported/gitlab/scala/xxe/rule-XPathXXE.yml": "84c95f43c653f699df398e574d571fc64c1658f043b657ed81771738e0cff618",
-  "rules/imported/openctem/rules/openctem/dockerfile/missing-user.yaml": "42aa136b45bbfebd3500eb7eadf28dbcb7c38f5a29d36a548f0ac8ec0a5458db",
-  "rules/imported/openctem/rules/openctem/generic/jwt-in-source.yaml": "a0fd7c43881d4d19acd567bd6315ac4e3de5381a4c19f5cb65270fc631bcecb8",
   "rules/imported/openctem/rules/openctem/go/cookie-missing-flags.yaml": "3fbd52d955ba8a3058b890c4b54e0321185fb9c3b3c1361fca50fc2b79c58a7d",
   "rules/imported/openctem/rules/openctem/go/open-redirect.yaml": "af9dab9510c0228135954aa0984125bef07c665bd271e84e702403bd674724c0",
   "rules/imported/openctem/rules/openctem/go/write-to-responsewriter.yaml": "6fd6d9f96b61c9c491dffb4d7ac309d8eb108bd3c9bb0c04e8fcbb73ed175b59",

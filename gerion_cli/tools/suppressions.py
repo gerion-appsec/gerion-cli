@@ -13,6 +13,7 @@ from gerion_cli.tools._runner import ToolError
 
 SUPPRESSED = "suppressed"
 EXAMPLE = "example"
+REVIEW = "review"
 _NOT_WALKED = {".git", "node_modules"}
 
 Items = list[dict[str, Any]]
