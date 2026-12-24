@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+- **The password of a connection string is found again**, such as `postgres://user:password@db.acme.io`: databases, Redis and
+  AMQP. It was lost with the generic rule in 2.3.0. It is judged by where it connects, not by how the password looks: with a
+  name without a domain, such as `db`, it is for a manual review, and with `localhost`, a name reserved for examples or a
+  template it is not reported.
+- What Gerion changes in Gitleaks and KICS is now in configuration files of the package and the image
+  (`gerion_cli/scanner_config/`), not in the code. A `.gitleaks.toml` of the repository still applies.
+
 ## 2.3.0 — 2026-12-24
 
 - **`gerion report` says what to do.** It lists tasks, the findings that are fixed at once, instead of one row for each
