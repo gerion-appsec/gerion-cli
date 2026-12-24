@@ -188,8 +188,12 @@ SARIF, and `--fail-on` leaves them out:
 | `informative` | KICS reports it only as information |
 | `example` | The header of a private key without a key |
 
-Secrets are found by the known format of each provider. A password without one, such as that of a database URL, is not found
-by the secrets scan.
+Secrets are found by the known format of each provider. A password has none, so only that of a connection string is found, such
+as `postgres://user:password@db.acme.io`. It counts when it goes to a full name or an address, is for `review` when it goes to a
+name without a domain, such as `db`, and is left out when it goes to `localhost` or to a name reserved for examples.
+
+The settings of Gitleaks and KICS are in `gerion_cli/scanner_config/`, which is part of the package and of the image.
+A `.gitleaks.toml` in the repository applies on top of them.
 
 ### Finding ids
 

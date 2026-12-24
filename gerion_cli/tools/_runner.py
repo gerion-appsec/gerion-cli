@@ -16,6 +16,9 @@ from collections.abc import Callable, Collection
 from pathlib import Path
 from typing import Any
 
+# How each scanner is run. It goes in the package, so in the image too
+CONFIG_DIR = Path(__file__).resolve().parent.parent / "scanner_config"
+
 OUTPUT_TAIL_CHARS = 500
 # ANSI escape sequences and control characters (keeps \n and \t).
 _UNSAFE_OUTPUT = re.compile(r'\x1b\[[0-9;?]*[ -/]*[@-~]|[\x00-\x08\x0b-\x1f\x7f]')

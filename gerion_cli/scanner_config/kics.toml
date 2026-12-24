@@ -1,0 +1,18 @@
+# How Gerion runs KICS: all its queries but these.
+
+exclude-queries = [
+    # The SAST rules say it
+    "555ab8f9-2001-455e-a077-f2d0f41e2fb9",  # Unpinned Actions Full Length Commit SHA
+    # Gitleaks says them. The other generic ones stay: it rarely finds the same passwords, nor a private key in base64
+    "51b5b840-cd0c-4556-98a7-fe5f4def80cf",  # Asymmetric private key
+    "76c0bcde-903d-456e-ac13-e58c34987852",  # AWS Access Key
+    "ccde326f-ebc7-4772-8ad5-de66e90a8cc3",  # Slack Webhook
+    "7908a9e3-5cac-41b1-b514-5f6d82ce02d5",  # Slack Token
+    "d6214dca-a31b-425f-bcf7-f4faa772a1c0",  # MSTeams Webhook
+    "6abcae17-b175-4698-a9a5-b07661974749",  # Stripe API Key
+    "54274b18-bfac-47ce-afd1-0f05bc3e3b59",  # Stripe Restricted API Key
+    "e9856348-4069-4ac0-bd91-415f6a7b84a4",  # Google API Key
+    "8a879bc7-6f82-40fd-bb48-74d25d557fe8",  # SendGrid API Key
+    # As the generic rule of Gitleaks, that is not used either
+    "74736dd1-dd11-4139-beb6-41cd43a50317",  # Generic API Key
+]
