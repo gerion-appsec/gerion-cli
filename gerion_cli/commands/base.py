@@ -24,7 +24,7 @@ from gerion_cli.core import (
 )
 from gerion_cli.output import findings_table, resolve_file_format, save_to_file
 from gerion_cli.tools import ToolError
-from gerion_cli.tools.suppressions import EXAMPLE, REVIEW, SUPPRESSED
+from gerion_cli.tools.suppressions import EXAMPLE, INFORMATIVE, REVIEW, SUPPRESSED
 
 FAIL_ON_OPTION = typer.Option(
     None, "--fail-on", envvar="GERION_FAIL_ON", case_sensitive=False,
@@ -63,6 +63,9 @@ def report_ignored(findings: list[dict[str, Any]]) -> int:
     if reasons[REVIEW]:
         info(f"{reasons[REVIEW]} finding(s) are places to review by hand, of rules made for an audit or passwords outside "
              "of a deployment: they do not count, and the JSON output and the platform show them.")
+    if reasons[INFORMATIVE]:
+        info(f"{reasons[INFORMATIVE]} finding(s) are only informative for KICS: they do not count, and the JSON output and "
+             "the platform show them.")
     return reasons[None]
 
 

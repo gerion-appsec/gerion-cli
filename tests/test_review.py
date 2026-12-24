@@ -65,3 +65,12 @@ def test_the_bundle_never_leaves_a_high_severity_for_review():
     rules = json.loads(BUNDLED_RULES_FILE.read_text())["rules"]
     review = [rule for rule in rules if rule["metadata"]["gerion"].get("review")]
     assert review and not {rule["severity"] for rule in review} & {"ERROR", "HIGH", "CRITICAL"}
+
+
+def test_what_is_information_for_kics_keeps_its_severity_and_does_not_count(mock_metadata):
+    def query(severity, line, **more):
+        return {"query_name": severity, "query_id": severity, "severity": severity, "files": [{"file_name": "a", "line": line, **more}]}
+    findings = parse_iac_tool_output([query("INFO", 1), query("TRACE", 2), query("LOW", 3), query("INFO", 4, ignored="suppressed")], mock_metadata)
+    assert {f["line_number"]: (f["severity"], f["ignored"]) for f in findings} == {
+        1: ("INFO", "informative"), 2: ("INFO", "informative"), 3: ("LOW", None), 4: ("INFO", "suppressed")}
+    assert report_ignored(findings) == count_findings_at_or_above(findings, FailOn.LOW) == 1

@@ -10,7 +10,7 @@ from functools import cmp_to_key, lru_cache
 
 from packaging.version import InvalidVersion, Version
 
-from gerion_cli.tools.suppressions import REVIEW
+from gerion_cli.tools.suppressions import INFORMATIVE, REVIEW
 from gerion_cli.tools.unchecked import is_version
 
 secrets_severity = 'HIGH'
@@ -40,7 +40,7 @@ def generate_finding_template(metadata):
         'component_version': None,
         'component_fix': None,
         'dependency_groups': None,
-        # Why it does not count: 'suppressed' in the repository, 'example' or 'review'. None is that it does
+        # Why it does not count: 'suppressed' in the repository, 'example', 'review' or 'informative'. None is that it does
         'ignored': None,
         'active': True,
         'mitigated': False,
@@ -647,10 +647,12 @@ def parse_iac_tool_output(output, metadata, root=None):
             'HIGH': 'HIGH',
             'MEDIUM': 'MEDIUM',
             'LOW': 'LOW',
-            'INFO': 'LOW',
-            'TRACE': 'LOW'
+            'INFO': 'INFO',
+            'TRACE': 'INFO'
         }
         severity = severity_map.get(severity_raw, 'LOW')
+        # KICS itself says that it is not a problem
+        informative = INFORMATIVE if severity == 'INFO' else None
 
         # Iterate over files where this query matched
         # Same reason as in parse_sast_tool_output: KICS changes the order from run to run
@@ -689,7 +691,7 @@ def parse_iac_tool_output(output, metadata, root=None):
                     'component_fix': None,
                     'cwe': None, # KICS usually doesn't provide CWE in JSON output directly easily mapping
                     'cve': None,
-                    'ignored': f.get('ignored') or (REVIEW if f.get('review') else None),
+                    'ignored': f.get('ignored') or (REVIEW if f.get('review') else informative),
                 }
 
                 results.append({**template, **result})

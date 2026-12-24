@@ -14,6 +14,8 @@
   or are seldom right, and they say so. With a severity below high, their findings are marked `ignored: "review"`: they
   are in the JSON output and in the platform, but not in the table, the reports or `--fail-on`. The same for the generic
   passwords of KICS in a CI pipeline, in a comment, in a JSON file that deploys nothing or that are a variable.
+- **What KICS reports only as information keeps that severity and does not count.** It was raised to low. Its findings are
+  now `severity: "INFO"` and `ignored: "informative"`: in the JSON output and the platform, not in the table or `--fail-on`.
 - The bundled SAST rules are gerion-rules 0.6.0: 489 rules, without 7 that KICS or Gitleaks repeat. An action given as a
   whole URL, as in Forgejo and Gitea, has to be pinned too.
 - KICS no longer repeats what Gitleaks or the SAST rules say: the keys of AWS, Slack, Teams, Stripe, Google and SendGrid,
