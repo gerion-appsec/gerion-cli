@@ -21,7 +21,8 @@ from gerion_cli.tools._runner import ToolError
 from gerion_cli.tools.secrets import is_example
 from gerion_cli.tools.suppressions import add_suppressed, has_file
 
-RANDOM = "k7Qz9LxB2mVt4RwYp8Nc3HsJd6Gf1Ae5"
+# In two pieces, or the scanners of the repositories would take it for a real token
+TOKEN = "ghp_" + "k7Qz9LxB2mVt4RwYp8Nc3HsJd6Gf1Ae5Tb0u"
 needs = {tool: pytest.mark.skipif(not shutil.which(tool), reason=f"{tool} is not installed")
          for tool in ("gitleaks", "opengrep", "kics")}
 
@@ -44,11 +45,11 @@ def _secrets(path, metadata, scanned=None):
 @pytest.mark.parametrize("hide", ["comment", "config", "ignore file", "ignore file, relative"])
 def test_a_hidden_secret(tmp_path, mock_metadata, monkeypatch, hide):
     monkeypatch.chdir(tmp_path)
-    (tmp_path / "a.py").write_text(f'api_key = "{RANDOM}"' + ("  # gitleaks:allow" if hide == "comment" else "") + "\n")
+    (tmp_path / "a.py").write_text(f'token = "{TOKEN}"' + ("  # gitleaks:allow" if hide == "comment" else "") + "\n")
     if hide == "config":
         (tmp_path / ".gitleaks.toml").write_text('[extend]\nuseDefault = true\n[[allowlists]]\npaths = ["a.py"]\n')
     elif hide.startswith("ignore"):
-        (tmp_path / ".gitleaksignore").write_text(f"a.py:generic-api-key:1\n{tmp_path}/a.py:generic-api-key:1\n")
+        (tmp_path / ".gitleaksignore").write_text(f"a.py:github-pat:1\n{tmp_path}/a.py:github-pat:1\n")
     # Gitleaks does not read the configuration when it is given a file
     for scanned in (".", str(tmp_path), *(["a.py"] if hide != "config" else [])):
         assert _secrets(tmp_path, mock_metadata, scanned) == {"a.py:1": "suppressed"}, scanned
@@ -60,23 +61,40 @@ def test_the_rules_of_the_repository_still_apply(tmp_path, mock_metadata):
     (tmp_path / ".gitleaks.toml").write_text(
         "[extend]\nuseDefault = true\n[[rules]]\nid = 'own'\nregex = '''OWN-[0-9]{6}'''\n")
     (tmp_path / "a.txt").write_text("OWN-123456\n")
-    (tmp_path / "b.py").write_text(f'api_key = "{RANDOM}"\n')
+    (tmp_path / "b.py").write_text(f'token = "{TOKEN}"\n')
     assert _secrets(tmp_path, mock_metadata) == {"a.txt:1": None, "b.py:1": None}
 
 
-@pytest.mark.parametrize("rule, match, secret, expected", [
-    ("generic-api-key", f'"api/key.js": "{"0a1b" * 16}"', "0a1b" * 16, True),
-    ("generic-api-key", f'api_key = "{"0a1b" * 16}"', "0a1b" * 16, False),
-    ("generic-api-key", 'token = "eyJhbGciOi..."', "eyJhbGciOi...", True),
-    ("generic-api-key", 'password = "changeme-test-1234"', "changeme-test-1234", False),
-    ("private-key", "-----BEGIN PRIVATE KEY-----\n...\n-----END PRIVATE KEY-----", "", True),
-    ("private-key", "-----BEGIN PRIVATE KEY-----\nYOUR_KEY_HERE\n-----END PRIVATE KEY-----", "", True),
-    ("private-key", f"-----BEGIN PRIVATE KEY-----\n{'Ab1/' * 16}\n...\n-----END PRIVATE KEY-----", "", False),
-    ("private-key", "-----BEGIN PRIVATE KEY-----\n...\n-----BEGIN RSA PRIVATE KEY-----\n...-----END", "", False),
-    ("aws-access-token", "AKIA...", "AKIA...", False),
+BODY = "Ab1/" * 16
+
+
+@pytest.mark.parametrize("rule, match, expected", [
+    ("private-key", "-----BEGIN PRIVATE KEY-----\n...\n-----END PRIVATE KEY-----", True),
+    ("private-key", "-----BEGIN PRIVATE KEY-----\nYOUR_KEY_HERE\n-----END PRIVATE KEY-----", True),
+    ("private-key", '"-----BEGIN PRIVATE KEY-----\\nBASE64 ENCODED KEY WITH \\n FOR THE LINES\\n-----END PRIVATE KEY-----"', True),
+    ("private-key", 'key.replace("-----BEGIN PRIVATE KEY-----", "").replace("-----END PRIVATE KEY-----', True),
+    ("private-key", "-----BEGIN RSA PRIVATE KEY-----\\n{$key}\\n-----END RSA PRIVATE KEY-----", True),
+    ("private-key", f"-----BEGIN PRIVATE KEY-----\n{BODY}\n...\n-----END PRIVATE KEY-----", False),
+    ("private-key", f"-----BEGIN PRIVATE KEY-----\\n{BODY}\\n-----END PRIVATE KEY-----", False),
+    # Short lines, each one in its own string
+    ("private-key", '-----BEGIN PRIVATE KEY-----\\n" +\n  "Ab1/Ab1/Ab1/Ab1/Ab1/Ab1/\\n" +\n  "Ab1/Ab1/Ab1/Ab1/Ab1/Ab1/\\n-----END', False),
+    ("private-key", f"-----BEGIN PRIVATE KEY-----\n...\n-----BEGIN RSA PRIVATE KEY-----\n{BODY}\n-----END", False),
+    ("private-key", f"-----BEGIN RSA PRIVATE KEY-----\nProc-Type: 4,ENCRYPTED\n\n{BODY}\n-----END", False),
+    ("aws-access-token", "AKIA...", False),
 ])
-def test_only_what_cannot_be_a_secret_is_an_example(rule, match, secret, expected):
-    assert is_example({"RuleID": rule, "Match": match, "Secret": secret}) is expected
+def test_only_what_cannot_be_a_secret_is_an_example(rule, match, expected):
+    assert is_example({"RuleID": rule, "Match": match}) is expected
+
+
+def test_the_retired_rules_are_left_out(monkeypatch):
+    def leak(rule, secret):
+        return {"File": "a.py", "RuleID": rule, "StartLine": 1, "Match": secret, "Secret": secret}
+    commit = "1f0c5b9a7d3e2f4a6b8c0d1e2f3a4b5c6d7e8f90"
+    kept = [leak("sourcegraph-access-token", f"sgp_{commit}"), leak("github-pat", TOKEN)]
+    retired = [leak("generic-api-key", commit), leak("sourcegraph-access-token", commit)]
+    monkeypatch.setattr("gerion_cli.tools.secrets.add_suppressed", lambda *args, **kwargs: retired + kept)
+    monkeypatch.setattr("gerion_cli.tools.secrets._run_gitleaks", lambda *args: [])
+    assert run_secrets_tool(".") == kept
 
 
 @pytest.fixture

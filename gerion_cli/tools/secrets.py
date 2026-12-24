@@ -13,36 +13,32 @@ from gerion_cli.tools.suppressions import EXAMPLE, add_suppressed
 # The configuration of Gitleaks by itself
 _OWN_CONFIG = "[extend]\nuseDefault = true\n"
 
-_FILE_EXTENSIONS = (
-    "ya?ml|json|js|mjs|cjs|ts|tsx|jsx|css|html?|py|rb|go|rs|java|kt|c|h|cc|cpp|cs|php|sh|sql|md|txt|toml|"
-    "whl|jar|zip|gz|tgz|xz"
-)
-# 'app.js": "<checksum>"': the name of a file followed by a whole hexadecimal digest
-_FILE_DIGEST = re.compile(
-    rf"""(?i)\.(?:{_FILE_EXTENSIONS})["']?\s*[:=,]\s*["']?"""
-    r"""(?:[0-9a-f]{40}|[0-9a-f]{64}|[0-9a-f]{96}|[0-9a-f]{128})["'\s,;]*$"""
-)
-_KEY_WITHOUT_BODY = re.compile(
-    r"""(?i)PRIVATE KEY(?: BLOCK)?-----\s*(?:\\n|\s)*[A-Z_ <>-]{4,60}(?:\\n|\s)*-----END|\.\.\.(?:\\n|\s)*-----END"""
-)
-_KEY_START = re.compile(r"(?i)BEGIN[ A-Z0-9_-]*PRIVATE KEY")
-_KEY_LINE = re.compile(r"[A-Za-z0-9+/]{64}")
+# It takes any text next to the word "key" or "token" for a secret, and it is nearly always wrong
+_RETIRED_RULES = {"generic-api-key"}
+# An old Sourcegraph token is 40 hexadecimal digits: so is any git commit, and nothing tells them apart
+_COMMIT_LIKE = re.compile(r"[0-9a-fA-F]{40}")
+_KEY_LABEL = re.compile(r"-----[^-]*-----")
+# Between the lines of a key: their end, written or real, and the quotes of a language
+_LINE_BREAK = re.compile(r"""[\s"'+,]*(?:\\[nr]|[\r\n])[\s"'+,]*""")
+_KEY_BODY = re.compile(r"[A-Za-z0-9+/]{40}")
+
+
+def _is_retired(leak: dict[str, Any]) -> bool:
+    rule = leak.get("RuleID")
+    return rule in _RETIRED_RULES or (
+        rule == "sourcegraph-access-token" and bool(_COMMIT_LIKE.fullmatch(leak.get("Secret") or ""))
+    )
 
 
 def is_example(leak: dict[str, Any]) -> bool:
     """
-    Whether it cannot be a secret: the checksum of a file, or a value or key cut on purpose.
+    Whether it cannot be a secret: the header of a private key without a key.
 
     Never by how a value looks ("test", "changeme"): those are passwords that people use.
     """
-    match, rule = leak.get("Match") or "", leak.get("RuleID")
-    if rule == "generic-api-key":
-        return bool(_FILE_DIGEST.search(match)) or (leak.get("Secret") or "").endswith("...")
-    # The match can run on into the next key: with a second one, or with a whole line of it, it is not cut
-    return (
-        rule == "private-key" and bool(_KEY_WITHOUT_BODY.search(match))
-        and len(_KEY_START.findall(match)) == 1 and not _KEY_LINE.search(match)
-    )
+    if leak.get("RuleID") != "private-key":
+        return False
+    return not _KEY_BODY.search(_LINE_BREAK.sub("", _KEY_LABEL.sub("|", leak.get("Match") or "")))
 
 
 def _run_gitleaks(code_path: str, timeout: int, *options: str) -> list[dict[str, Any]]:
@@ -85,4 +81,7 @@ def run_secrets_tool(code_path: str, timeout: int = 180) -> list[dict[str, Any]]
         "Gitleaks", _run_gitleaks(code_path, timeout), lambda: _run_unrestricted(code_path, timeout),
         key=lambda leak: (os.path.normpath(leak["File"]), leak["RuleID"], leak["StartLine"], leak["Secret"]),
     )
-    return [{**leak, "ignored": EXAMPLE} if "ignored" not in leak and is_example(leak) else leak for leak in leaks]
+    return [
+        {**leak, "ignored": EXAMPLE} if "ignored" not in leak and is_example(leak) else leak
+        for leak in leaks if not _is_retired(leak)
+    ]

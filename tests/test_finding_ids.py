@@ -142,16 +142,3 @@ def test_scan_root_outside_a_repository_and_in_a_home_repository(tmp_path, monke
     assert get_scan_root(project) == str(tmp_path)
     monkeypatch.setenv("HOME", str(tmp_path))
     assert get_scan_root(project) == str(project)
-
-
-@pytest.mark.parametrize(("secret", "kind"), [
-    ("1f0c5b9a7d3e2f4a6b8c0d1e2f3a4b5c6d7e8f90", "generic-api-key"),
-    ("sgp_not-a-real-token", "sourcegraph-access-token"),
-    ("sgp_local_not-a-real-token", "sourcegraph-access-token"),
-])
-def test_a_commit_is_not_the_key_of_a_provider(mock_metadata, secret, kind):
-    leak = {"File": "a_test.go", "RuleID": "sourcegraph-access-token", "Match": secret, "Secret": secret, "StartLine": 1}
-    [finding] = parse_secrets_tool_output([leak], mock_metadata)
-    [other] = parse_secrets_tool_output([{**leak, "RuleID": "generic-api-key"}], mock_metadata)
-    assert finding["title"] == f"Hard coded secret: {kind}"
-    assert finding["finding_id"] != other["finding_id"]  # still the id of the rule of Gitleaks
